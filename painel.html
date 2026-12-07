@@ -190,6 +190,7 @@
     <button data-tab="email-gen">Gerador de E-mail</button>
     <button data-tab="disparo">Disparo de e-mail</button>
     <button data-tab="wa-massa">Disparo WhatsApp</button>
+    <button data-tab="forms">Formulários</button>
     <button data-tab="canais">Grupos e Redes</button>
     <button data-tab="colaboradores">Colaboradores</button>
     <button data-tab="romaneio">Romaneio Materiais</button>
@@ -346,6 +347,23 @@
     </section>
 
     <!-- ------- COLABORADORES ------- -->
+    <section class="panel" id="panel-forms">
+      <div class="box">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <h3 style="margin:0">Formulário · Google <span class="muted" id="formsCount" style="font-size:13px;font-weight:400"></span></h3>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="formsBusca" type="search" placeholder="Buscar nome, e-mail, WhatsApp" style="padding:9px 10px;border:1px solid var(--line);border-radius:9px;min-width:220px">
+            <button class="btn ghost" id="formsReload">↻</button>
+          </div>
+        </div>
+        <p class="muted" style="font-size:12.5px;margin:6px 0 0">Respostas recebidas do Google Forms (via Apps Script). Clique em “Ver respostas” para o questionário completo.</p>
+        <div style="overflow:auto;margin-top:12px">
+          <table id="formsTab"><thead><tr><th>Data</th><th>Nome</th><th>E-mail</th><th>WhatsApp</th><th></th></tr></thead>
+          <tbody id="formsCorpo"><tr><td colspan="5" class="muted">Carregando…</td></tr></tbody></table>
+        </div>
+      </div>
+    </section>
+
     <section class="panel" id="panel-wa-massa">
       <div class="box">
         <h3 style="margin:0 0 4px">Disparo WhatsApp (ManyChat)</h3>
@@ -588,6 +606,7 @@ $$("nav.tabs button").forEach(b => b.addEventListener("click", () => {
   if (b.dataset.tab==="email-gen") loadEmailGen();
   if (b.dataset.tab==="disparo") loadDisparo();
   if (b.dataset.tab==="wa-massa") loadWaMassa();
+  if (b.dataset.tab==="forms") loadForms();
   if (b.dataset.tab==="impacto") loadImpacto();
   if (b.dataset.tab==="notificacoes") loadNotificacoes();
   aplicarEdicao(b.dataset.tab);
@@ -2395,6 +2414,46 @@ $('#btnDpEnviar') && ($('#btnDpEnviar').onclick=async()=>{
   }catch(e){ dpMsg('Erro de conexão no envio.',false); }
   b.disabled=false;
 });
+
+/* ================= FORMULÁRIOS (Google Forms) ================= */
+let FORMS_DATA=[];
+async function loadForms(){
+  $('#formsCorpo').innerHTML='<tr><td colspan="5" class="muted">Carregando…</td></tr>';
+  try{
+    const {data,error}=await sb.from('form_respostas').select('*').order('criado_em',{ascending:false}).limit(1000);
+    if(error) throw error;
+    FORMS_DATA=data||[]; renderForms();
+  }catch(e){ $('#formsCorpo').innerHTML='<tr><td colspan="5" class="muted">Erro: '+esc(e.message||e)+'</td></tr>'; }
+}
+function renderForms(){
+  const termo=($('#formsBusca').value||'').toLowerCase().trim();
+  const lista=FORMS_DATA.filter(r=>!termo||[r.nome,r.email,r.whatsapp].some(v=>(v||'').toLowerCase().includes(termo)));
+  $('#formsCount').textContent='· '+lista.length;
+  const b=$('#formsCorpo');
+  if(!lista.length){ b.innerHTML='<tr><td colspan="5" class="muted">Nenhuma resposta ainda.</td></tr>'; return; }
+  b.innerHTML='';
+  lista.forEach((r,i)=>{
+    const dt=r.respondido_em||r.criado_em; const data=dt?new Date(dt).toLocaleString('pt-BR'):'';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="white-space:nowrap">${data}</td><td>${esc(r.nome||'—')}</td><td>${esc(r.email||'—')}</td><td>${esc(r.whatsapp||'—')}</td>
+      <td style="text-align:right"><button class="btn ghost" data-i="${i}">Ver respostas</button></td>`;
+    tr.querySelector('button').onclick=()=>verResposta(r);
+    b.appendChild(tr);
+  });
+}
+function verResposta(r){
+  const d=r.dados||{}; const dt=r.respondido_em||r.criado_em;
+  const linhas=Object.keys(d).map(k=>`<div style="padding:9px 0;border-top:1px solid var(--line)"><div style="font-size:12px;font-weight:700;color:var(--muted)">${esc(k)}</div><div style="font-size:14px;margin-top:2px;white-space:pre-wrap">${esc(Array.isArray(d[k])?d[k].join(', '):(d[k]==null?'—':d[k]))}</div></div>`).join('')||'<p class="muted">Sem campos.</p>';
+  $('#modalRoot').innerHTML=`<div class="overlay" id="ovf"><div class="modal" style="max-width:520px;max-height:85vh;overflow:auto">
+    <h3 style="margin:0 0 2px">${esc(r.nome||'Resposta')}</h3>
+    <p class="muted" style="font-size:12.5px;margin:0 0 6px">${dt?new Date(dt).toLocaleString('pt-BR'):''} ${r.email?('· '+esc(r.email)):''}</p>
+    ${linhas}
+    <div class="actions" style="margin-top:14px"><button class="btn ghost" id="fClose">Fechar</button></div>
+  </div></div>`;
+  const close=()=>$('#modalRoot').innerHTML=''; $('#fClose').onclick=close; $('#ovf').onclick=e=>{if(e.target.id==='ovf')close();};
+}
+$('#formsBusca') && ($('#formsBusca').oninput=renderForms);
+$('#formsReload') && ($('#formsReload').onclick=loadForms);
 
 /* ================= DISPARO WHATSAPP (ManyChat) ================= */
 const WA = { inc:[], exc:[], por:50, total:0, lotes:0, cursor:1, done:new Set(), key:'' };
