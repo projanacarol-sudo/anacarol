@@ -62,6 +62,35 @@ export async function onRequestPost({ request, env }){
     const r=await rest(env,"DELETE",`/rest/v1/ead_alunos?id=eq.${b.id}`,null,{ Prefer:"return=minimal" });
     return json({ ok:r.ok });
   }
+
+  // ----- configuração da integração ManyChat (automação do EAD)
+  if(b.acao==="mc_ler"){
+    const r=await rest(env,"GET","/rest/v1/ead_manychat_cfg?id=eq.1&select=*");
+    const c=(r.data && r.data[0]) || {};
+    return json({ ok:true, cfg:{
+      ativo: !!c.ativo,
+      tem_token: !!c.token,
+      token_mascara: c.token ? ("•••• "+String(c.token).slice(-4)) : "",
+      tag: c.tag || "", campo_fone: c.campo_fone || "", field_id: c.field_id || "", flow_ns: c.flow_ns || "",
+    }});
+  }
+  if(b.acao==="mc_salvar"){
+    const patch={
+      ativo: !!b.ativo,
+      tag: (b.tag!==undefined?String(b.tag).trim():undefined),
+      campo_fone: (b.campo_fone!==undefined?String(b.campo_fone).trim():undefined),
+      field_id: (b.field_id!==undefined?String(b.field_id).trim():undefined),
+      flow_ns: (b.flow_ns!==undefined?String(b.flow_ns).trim():undefined),
+      atualizado_em: new Date().toISOString(),
+    };
+    // só grava o token quando vier um novo (campo em branco mantém o atual)
+    if(b.token!==undefined && String(b.token).trim()!=="") patch.token=String(b.token).trim();
+    Object.keys(patch).forEach(k=>patch[k]===undefined && delete patch[k]);
+    const r=await rest(env,"PATCH","/rest/v1/ead_manychat_cfg?id=eq.1",patch,{ Prefer:"return=minimal" });
+    if(!r.ok) return json({ok:false,erro:"falha",detalhe:(r.text||"").slice(0,160)},500);
+    return json({ ok:true });
+  }
+
   return json({ ok:false, erro:"acao_invalida" },400);
 }
 

@@ -57,6 +57,21 @@ tr:last-child td{border-bottom:none}
     </div>
   </div>
 
+  <details id="mcBox" style="margin-bottom:16px;border:1px solid var(--linha,#e6e1d8);border-radius:12px;padding:10px 14px;background:#fff">
+    <summary style="cursor:pointer;font-weight:700">⚙️ Automação ManyChat (disparo no cadastro) — <span id="mcEstado" style="font-weight:600;color:var(--cinza)">…</span></summary>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:12px">
+      <label style="display:flex;align-items:center;gap:8px;font-weight:600"><input type="checkbox" id="mcAtivo" style="width:auto"> Automação ligada</label>
+      <div class="cg"><label>Tag de disparo</label><input id="mcTag" placeholder="ex.: Aluno EAD SQG" style="width:200px"></div>
+      <div class="cg"><label>Campo-espelho do telefone</label><input id="mcCampo" placeholder="nome do campo" style="width:200px"></div>
+      <div class="cg"><label>Field ID (opcional)</label><input id="mcField" placeholder="id do campo" style="width:160px"></div>
+      <div class="cg"><label>Flow_ns (opcional)</label><input id="mcFlow" placeholder="disparo direto" style="width:180px"></div>
+      <div class="cg"><label>Token da API <span id="mcTokMask" style="color:var(--cinza)"></span></label><input id="mcToken" type="password" placeholder="colar só para trocar" style="width:240px"></div>
+      <button class="btn" id="mcSalvar">Salvar</button>
+      <div class="msg" id="mcMsg" style="flex-basis:100%"></div>
+    </div>
+    <p style="margin:10px 0 0;font-size:12px;color:var(--cinza)">No cadastro do aluno, cria o contato com opt-in, ajusta o número pro padrão e aplica a tag. No ManyChat, monte uma automação com gatilho <b>"tag aplicada"</b> usando a tag acima.</p>
+  </details>
+
   <div class="novo">
     <div class="cg"><label>Nome</label><input id="nNome" placeholder="Nome" style="width:170px"></div>
     <div class="cg"><label>E-mail</label><input id="nEmail" placeholder="email@..." style="width:200px"></div>
@@ -109,7 +124,30 @@ async function api(method,body){ const r=await fetch('/api/ead/admin',{method,he
 async function carregar(){
   const j=await api('GET'); if(!j.ok){ $('#corpo').innerHTML='<tr><td colspan="6">Erro ao carregar.</td></tr>'; return; }
   ALUNOS=j.alunos||[]; $('#cont').textContent='· '+ALUNOS.length; render();
+  carregarMC();
 }
+
+async function carregarMC(){
+  try{
+    const j=await api('POST',{acao:'mc_ler'}); if(!j.ok) return; const c=j.cfg||{};
+    $('#mcAtivo').checked=!!c.ativo;
+    $('#mcTag').value=c.tag||''; $('#mcCampo').value=c.campo_fone||'';
+    $('#mcField').value=c.field_id||''; $('#mcFlow').value=c.flow_ns||'';
+    $('#mcTokMask').textContent=c.tem_token?('('+c.token_mascara+')'):'(não configurado)';
+    $('#mcEstado').textContent=c.ativo?'ligada':'desligada';
+    $('#mcEstado').style.color=c.ativo?'#1a7f37':'var(--cinza)';
+  }catch(e){}
+}
+$('#mcSalvar').onclick=async()=>{
+  $('#mcMsg').textContent='Salvando…';
+  const body={ acao:'mc_salvar', ativo:$('#mcAtivo').checked,
+    tag:$('#mcTag').value, campo_fone:$('#mcCampo').value,
+    field_id:$('#mcField').value, flow_ns:$('#mcFlow').value };
+  const tok=$('#mcToken').value.trim(); if(tok) body.token=tok;
+  const j=await api('POST',body);
+  $('#mcMsg').textContent=j.ok?'Salvo ✓':('Erro: '+(j.erro||j.detalhe||'falhou'));
+  if(j.ok){ $('#mcToken').value=''; carregarMC(); }
+};
 function render(){
   const termo=$('#busca').value.toLowerCase().trim();
   const b=$('#corpo'); b.innerHTML='';
