@@ -7,7 +7,7 @@
  * body: { incluir:[tags], excluir:[tags], tag, offset=0, limit=50 }
  * resp: { ok, recebidos, enviados, falhas, proximo_offset, acabou, detalhe }
  */
-import { enviarManychat } from "../ead/_manychat.js";
+import { enviarManychat, resolverFieldId } from "../ead/_manychat.js";
 import { rest, json, cors } from "../ead/_lib.js";
 
 export function onRequestOptions(){ return new Response(null,{status:204,headers:cors()}); }
@@ -45,6 +45,7 @@ export async function onRequestPost({ request, env }){
 
   const cfg=await cfgMc(env);
   if(!cfg.token) return json({ok:false,erro:"ManyChat sem token — configure a automacao (Curso EAD) primeiro"},400);
+  if(!cfg.field_id) cfg.field_id = await resolverFieldId(cfg);  // acha o Field ID pelo nome
 
   // leads com telefone, filtrando por tags (inclui/exclui)
   let path=`/rest/v1/leads?select=id,nome,telefone_e164&telefone_e164=not.is.null`;

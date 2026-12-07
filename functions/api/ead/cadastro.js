@@ -1,6 +1,6 @@
 /** POST /api/ead/cadastro  {nome,email,whatsapp,senha}  → cria aluno + vincula lead, retorna token */
 import { hashSenha, assinarToken, rest, json, cors } from "./_lib.js";
-import { enviarManychat } from "./_manychat.js";
+import { enviarManychat, resolverFieldId } from "./_manychat.js";
 export function onRequestOptions(){ return new Response(null,{status:204,headers:cors()}); }
 
 export async function onRequestPost(context){
@@ -57,6 +57,7 @@ async function dispararManychat(env, aluno_id, lead){
   try{
     const cfg=await cfgManychat(env);
     if(!cfg.ativo || !cfg.token) return; // automação desligada ou sem token
+    if(!cfg.field_id) cfg.field_id = await resolverFieldId(cfg);
     const r=await enviarManychat(lead, cfg);
     await rest(env,"PATCH",`/rest/v1/ead_alunos?id=eq.${aluno_id}`,
       { manychat:r, manychat_em:new Date().toISOString() }).catch(()=>{});

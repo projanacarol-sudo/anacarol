@@ -62,6 +62,25 @@ async function manychatChamar(caminho, token, corpo, metodo = "POST") {
 }
 
 /**
+ * Descobre o ID do campo-espelho a partir do NOME (quando o Field ID não
+ * foi informado). A busca por campo personalizado no ManyChat exige o ID,
+ * não o nome — então resolvemos aqui, uma vez, antes do disparo.
+ */
+export async function resolverFieldId(cfg){
+  if(cfg.field_id || !cfg.campo_telefone || !cfg.token) return cfg.field_id || "";
+  try{
+    const r = await manychatChamar("/page/getCustomFields", cfg.token, {}, "GET");
+    const list = r && r.data;
+    if(Array.isArray(list)){
+      const alvo = String(cfg.campo_telefone).trim().toLowerCase();
+      const f = list.find(x => String(x.name||"").trim().toLowerCase() === alvo);
+      if(f && f.id != null) return String(f.id);
+    }
+  }catch(e){}
+  return "";
+}
+
+/**
  * Cria/encontra o contato no ManyChat, grava o campo-espelho e aplica a
  * tag de disparo. Opcionalmente tenta o sendFlow (quando o contato já
  * está ativo). Retorna um objeto com o que deu certo e os avisos.

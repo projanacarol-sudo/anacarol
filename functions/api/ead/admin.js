@@ -7,7 +7,7 @@
  *  POST {acao:"excluir",id}
  */
 import { hashSenha, rest, json, cors } from "./_lib.js";
-import { enviarManychat } from "./_manychat.js";
+import { enviarManychat, resolverFieldId } from "./_manychat.js";
 export function onRequestOptions(){ return new Response(null,{status:204,headers:cors()}); }
 
 // config da automação (tabela, com env de reserva) — sem checar "ativo":
@@ -112,6 +112,7 @@ export async function onRequestPost({ request, env }){
     if(!ids.length) return json({ok:false,erro:"sem_ids"},400);
     const cfg = await cfgMc(env);
     if(!cfg.token) return json({ok:false,erro:"ManyChat sem token — configure a automacao primeiro"},400);
+    if(!cfg.field_id) cfg.field_id = await resolverFieldId(cfg);
     const inList = ids.map(encodeURIComponent).join(",");
     const r = await rest(env,"GET",`/rest/v1/ead_alunos?id=in.(${inList})&select=id,nome,email,whatsapp`);
     const alunos = (r.data||[]);

@@ -2467,8 +2467,10 @@ $('#waDisparaLote') && ($('#waDisparaLote').onclick=async()=>{
     const j=await waFireLote(n);
     if(!j.ok){ waMsg('Erro no lote '+n+': '+(j.erro||'falhou'),false); }
     else{
-      waMsg(`Lote ${n}: ${j.enviados} enviado(s)${j.falhas?(' · '+j.falhas+' falha(s)'):''}.`,true);
-      if(WA.cursor<WA.lotes) WA.cursor++;  // avança para o próximo
+      let extra='';
+      if(j.falhas){ const f=(j.detalhe||[]).filter(x=>!x.ok).map(x=>x.erro).filter(Boolean); if(f.length) extra=' — '+[...new Set(f)].slice(0,3).join(' | '); }
+      waMsg(`Lote ${n}: ${j.enviados} enviado(s)${j.falhas?(' · '+j.falhas+' falha(s)'):''}.`+extra, j.enviados>0);
+      if(j.enviados>0 && WA.cursor<WA.lotes) WA.cursor++;  // avança só se algo foi enviado
       renderLote();
     }
   }catch(e){ waMsg('Erro de conexão no disparo.',false); }
