@@ -65,7 +65,86 @@ async function gravarMensagem(env, instancia, d) {
     origem: fromMe ? "atendente" : "contato",
   }, { Prefer: "resolution=ignore-duplicates,return=minimal" });
 
+  // 3) chatbot (só para mensagens recebidas do contato)
+  if (!fromMe) {
+    try { await botFlow(env, instancia, conv.id, texto || "", conv.nova); } catch (e) { /* segue */ }
+  }
   return true;
+}
+
+/* ===================== CHATBOT RECEPTIVO ===================== */
+async function botResponder(env, instancia, conv_id, fone, texto) {
+  const numero = String(fone).replace(/\D/g, "");
+  let waId = null;
+  try {
+    const r = await fetch(`${env.EVOLUTION_URL}/message/sendText/${encodeURIComponent(instancia)}`, {
+      method: "POST", headers: { apikey: env.EVOLUTION_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ number: numero, text: texto }),
+    });
+    const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch {}
+    waId = j?.key?.id || null;
+  } catch (e) {}
+  await rest(env, "POST", "/rest/v1/wa_mensagens", {
+    conversa_id: conv_id, wa_message_id: waId, direcao: "out", tipo: "texto", texto, origem: "ia",
+  }, { Prefer: "return=minimal" });
+  await rest(env, "PATCH", `/rest/v1/wa_conversas?id=eq.${conv_id}`, {
+    ultimo_texto: texto, ultimo_em: new Date().toISOString(),
+  }, { Prefer: "return=minimal" });
+}
+
+async function botFlow(env, instancia, conv_id, textoIn, nova) {
+  // config do bot
+  const cfgA = await rest(env, "GET", "/rest/v1/wa_bot_cfg?id=eq.1&select=*");
+  const cfg = Array.isArray(cfgA) ? cfgA[0] : null;
+  if (!cfg || !cfg.ativo) return;
+
+  const cA = await rest(env, "GET", `/rest/v1/wa_conversas?id=eq.${conv_id}&select=bot_etapa,status,atendente_id,telefone_e164`);
+  const conv = Array.isArray(cA) ? cA[0] : null;
+  if (!conv) return;
+  const fone = conv.telefone_e164;
+  const etapa = conv.bot_etapa;
+  const t = String(textoIn || "").trim();
+
+  // já em atendimento humano (fora do bot): não responde
+  if (!nova && !etapa) return;
+
+  // início: boas-vindas + aceite
+  if (nova && !etapa) {
+    await botResponder(env, instancia, conv_id, fone, cfg.boas_vindas || "Olá! Digite 1 para continuar.");
+    await rest(env, "PATCH", `/rest/v1/wa_conversas?id=eq.${conv_id}`, { bot_etapa: "aceite", status: "ia", ia_ativa: true }, { Prefer: "return=minimal" });
+    return;
+  }
+
+  if (etapa === "aceite") {
+    if (t === "1" || /concordo|aceito|li e concordo/i.test(t)) {
+      await botResponder(env, instancia, conv_id, fone, cfg.menu_cabecalho || "Digite o número da opção.");
+      await rest(env, "PATCH", `/rest/v1/wa_conversas?id=eq.${conv_id}`, { bot_etapa: "menu" }, { Prefer: "return=minimal" });
+    } else {
+      await botResponder(env, instancia, conv_id, fone, "Para continuar, digite *1* (Li e concordo).");
+    }
+    return;
+  }
+
+  if (etapa === "menu") {
+    const m = t.match(/[1-9]/); const n = m ? parseInt(m[0], 10) : null;
+    const opcoes = await rest(env, "GET", "/rest/v1/wa_bot_opcoes?ativo=eq.true&select=numero,tipo,departamento_id,responsavel_id,responsavel_nome,mensagem");
+    const opt = (Array.isArray(opcoes) ? opcoes : []).find(o => o.numero === n);
+    if (!opt) {
+      await botResponder(env, instancia, conv_id, fone, (cfg.invalida || "Não entendi.") + "\n\n" + (cfg.menu_cabecalho || ""));
+      return;
+    }
+    if (opt.mensagem) await botResponder(env, instancia, conv_id, fone, opt.mensagem);
+    if (opt.tipo === "humano") {
+      await rest(env, "PATCH", `/rest/v1/wa_conversas?id=eq.${conv_id}`, {
+        departamento_id: opt.departamento_id || null,
+        atendente_id: opt.responsavel_id || null,
+        status: opt.responsavel_id ? "em_atendimento" : "novo",
+        bot_etapa: null, ia_ativa: false,
+      }, { Prefer: "return=minimal" });
+    }
+    // 'info' mantém etapa 'menu' para a pessoa poder escolher de novo
+    return;
+  }
 }
 
 function extrair(m) {
@@ -89,19 +168,33 @@ async function upsertConversa(env, { instancia, fone, jid, nome, fromMe, ultimo 
     if (nome) patch.nome = nome;
     if (!fromMe) patch.nao_lidas = (achou[0].nao_lidas || 0) + 1;
     await rest(env, "PATCH", `/rest/v1/wa_conversas?id=eq.${achou[0].id}`, patch, { Prefer: "return=minimal" });
-    return { id: achou[0].id };
+    return { id: achou[0].id, nova: false };
   }
-  // cria nova (tenta vincular lead pelo telefone)
+  // cria nova (vincula lead pelo telefone; se não existir, CRIA o lead)
   let lead_id = null;
   try {
     const l = await rest(env, "GET", `/rest/v1/leads?telefone_e164=eq.${encodeURIComponent(fone)}&select=id&limit=1`);
     if (Array.isArray(l) && l[0]) lead_id = l[0].id;
   } catch {}
+  if (!lead_id) {
+    try {
+      const dig = fone.replace(/\D/g, "");               // 55DDXXXXXXXXX
+      const ddd = dig.length >= 4 ? dig.substr(2, 2) : null;
+      const novo = await rest(env, "POST", "/rest/v1/leads", {
+        nome: nome || null, telefone_e164: fone, ddd,
+        status_aquecimento: "morno", opt_in_email: false,
+        tags: ["WhatsApp"],
+        primeira_captura_em: agora, ultima_interacao_em: agora,
+      }, { Prefer: "return=representation" });
+      if (Array.isArray(novo) && novo[0]) lead_id = novo[0].id;
+    } catch {}
+  }
   const criada = await rest(env, "POST", "/rest/v1/wa_conversas", {
     instancia, telefone_e164: fone, wa_jid: jid, nome, lead_id,
     status: "novo", nao_lidas: fromMe ? 0 : 1, ultimo_texto: ultimo, ultimo_em: agora,
   }, { Prefer: "return=representation" });
-  return Array.isArray(criada) ? criada[0] : criada;
+  const c = Array.isArray(criada) ? criada[0] : criada;
+  return c ? { id: c.id, nova: true } : null;
 }
 
 /* ---- helpers Supabase REST (service key) ---- */

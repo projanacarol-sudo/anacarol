@@ -8,43 +8,49 @@
 :root{--verde:#1f9d63;--verde2:#128C7E;--bg:#eae6df;--card:#fff;--ink:#1f2a30;--mut:#67717a;--linha:#e3e0d8;--laranja:#ED6A2C;--azul:#2f6bdc;--enviei:#d9fdd3}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);height:100vh;overflow:hidden}
-.btn{font-weight:700;font-size:13px;border:1px solid var(--linha);border-radius:9px;padding:9px 13px;background:var(--verde2);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
-.btn.g{background:#fff;color:var(--ink)} .btn:disabled{opacity:.5}
+.btn{font-weight:700;font-size:12.5px;border:1px solid var(--linha);border-radius:9px;padding:8px 11px;background:var(--verde2);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn.g{background:#fff;color:var(--ink)} .btn.sm{padding:5px 9px;font-size:11.5px} .btn:disabled{opacity:.5}
+.btn.lar{background:var(--laranja)} .btn.az{background:var(--azul)}
 
-/* login */
 #login{height:100vh;display:flex;align-items:center;justify-content:center}
 .card-login{background:#fff;border:1px solid var(--linha);border-radius:16px;padding:26px;width:340px}
 .card-login h2{margin-bottom:14px} .card-login input{width:100%;padding:11px;border:1px solid var(--linha);border-radius:9px;margin-bottom:9px}
 .card-login .btn{width:100%;justify-content:center}
 #erroLogin{color:#c0392b;font-size:13px;min-height:16px}
 
-/* app */
-#app{display:none;height:100vh;grid-template-rows:54px 1fr;grid-template-columns:360px 1fr}
-.topo{grid-column:1/3;background:var(--verde2);color:#fff;display:flex;align-items:center;gap:12px;padding:0 14px}
-.topo h1{font-size:16px;font-weight:800} .topo .sp{flex:1}
-.topo select{border:none;border-radius:8px;padding:7px 9px;font-size:13px}
+#app{display:none;height:100vh;grid-template-rows:52px 1fr;grid-template-columns:330px 1fr 330px}
+.topo{grid-column:1/4;background:var(--verde2);color:#fff;display:flex;align-items:center;gap:10px;padding:0 14px}
+.topo h1{font-size:15px;font-weight:800} .topo .sp{flex:1}
+.topo select{border:none;border-radius:8px;padding:6px 8px;font-size:12.5px}
 .dot{width:9px;height:9px;border-radius:50%;background:#e0b04a;display:inline-block;margin-right:5px}
 .dot.on{background:#8fe3a9}
 
-.lista{border-right:1px solid var(--linha);background:#fff;overflow-y:auto}
-.busca{position:sticky;top:0;background:#fff;padding:9px;border-bottom:1px solid var(--linha)}
-.busca input{width:100%;padding:9px 11px;border:1px solid var(--linha);border-radius:9px;font-size:13px}
+/* lista */
+.lista{border-right:1px solid var(--linha);background:#fff;overflow-y:auto;display:flex;flex-direction:column}
+.tabs{display:flex;gap:4px;padding:8px 8px 0;position:sticky;top:0;background:#fff;z-index:2}
+.tabs button{flex:1;border:1px solid var(--linha);background:#f6f5f2;color:var(--mut);border-radius:9px 9px 0 0;padding:8px;font-weight:800;font-size:12px;cursor:pointer}
+.tabs button.on{background:#fff;color:var(--verde2);border-bottom-color:#fff}
+.busca{padding:8px;border-bottom:1px solid var(--linha);background:#fff}
+.busca input{width:100%;padding:8px 11px;border:1px solid var(--linha);border-radius:9px;font-size:13px}
 .conv{display:flex;gap:10px;padding:11px 12px;border-bottom:1px solid var(--linha);cursor:pointer}
 .conv:hover{background:#f6f5f2} .conv.sel{background:#eef6f3}
-.conv .av{width:44px;height:44px;border-radius:50%;background:#cfd8d5;color:#38534b;display:flex;align-items:center;justify-content:center;font-weight:800;flex:0 0 auto}
-.conv .mid{flex:1;min-width:0} .conv .nome{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.conv .prev{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv .av{width:42px;height:42px;border-radius:50%;background:#cfd8d5;color:#38534b;display:flex;align-items:center;justify-content:center;font-weight:800;flex:0 0 auto}
+.conv .mid{flex:1;min-width:0} .conv .nome{font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv .prev{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .conv .rt{text-align:right;flex:0 0 auto} .conv .hora{font-size:10.5px;color:var(--mut)}
 .conv .badge{display:inline-block;margin-top:5px;background:var(--verde);color:#fff;font-size:10px;font-weight:800;border-radius:999px;min-width:18px;padding:1px 6px}
-.deptag{font-size:9.5px;font-weight:800;color:#fff;border-radius:5px;padding:1px 6px;margin-left:6px}
+.deptag{font-size:9px;font-weight:800;color:#fff;border-radius:5px;padding:1px 5px;margin-left:5px}
+.atd{font-size:10px;color:var(--azul);font-weight:700;margin-top:2px}
+.vaziolist{padding:24px 16px;color:#9aa4ad;font-size:13px;text-align:center}
 
 /* chat */
-.chat{display:flex;flex-direction:column;background:#efe9df;background-image:linear-gradient(rgba(233,228,218,.6),rgba(233,228,218,.6));overflow:hidden}
-.chat .cab{background:#f6f5f2;border-bottom:1px solid var(--linha);padding:10px 14px;display:flex;align-items:center;gap:10px}
+.chat{display:flex;flex-direction:column;background:#efe9df;overflow:hidden;min-width:0}
+.chat .cab{background:#f6f5f2;border-bottom:1px solid var(--linha);padding:8px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .chat .cab .nome{font-weight:800} .chat .cab .fone{font-size:12px;color:var(--mut)}
 .chat .cab .sp{flex:1}
-.msgs{flex:1;overflow-y:auto;padding:16px 10%;display:flex;flex-direction:column;gap:7px}
-.bolha{max-width:70%;padding:8px 11px;border-radius:9px;font-size:14px;line-height:1.4;box-shadow:0 1px 1px rgba(0,0,0,.08);word-wrap:break-word}
+.acbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.msgs{flex:1;overflow-y:auto;padding:16px 8%;display:flex;flex-direction:column;gap:7px}
+.bolha{max-width:72%;padding:8px 11px;border-radius:9px;font-size:14px;line-height:1.4;box-shadow:0 1px 1px rgba(0,0,0,.08);word-wrap:break-word}
 .bolha.in{background:#fff;align-self:flex-start;border-top-left-radius:2px}
 .bolha.out{background:var(--enviei);align-self:flex-end;border-top-right-radius:2px}
 .bolha .meta{display:block;font-size:10px;color:#8a949b;text-align:right;margin-top:3px}
@@ -54,12 +60,24 @@ body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink)
 .barra input{flex:1;padding:12px 14px;border:1px solid var(--linha);border-radius:22px;font-size:14px}
 .barra .btn{border-radius:50%;width:46px;height:46px;justify-content:center;padding:0}
 
-/* modal QR */
+/* perfil */
+.perfil{border-left:1px solid var(--linha);background:#fff;overflow-y:auto;padding:14px}
+.perfil h3{font-size:14px;margin-bottom:8px} .perfil label{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);display:block;margin:10px 0 3px}
+.perfil input,.perfil select,.perfil textarea{width:100%;padding:8px 10px;border:1px solid var(--linha);border-radius:8px;font-size:13px;font-family:inherit}
+.perfil .sec{border-top:1px solid var(--linha);margin-top:14px;padding-top:12px}
+.nota{background:#f6f5f2;border-radius:9px;padding:8px 10px;font-size:12.5px;margin-top:7px}
+.nota .m{font-size:10.5px;color:var(--mut);margin-top:3px}
+.pf-vazio{color:#9aa4ad;font-size:13px;text-align:center;padding:30px 10px}
+
+/* modal */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:50}
 .modal.on{display:flex}
-.folha{background:#fff;border-radius:16px;padding:22px;width:340px;text-align:center}
+.folha{background:#fff;border-radius:16px;padding:22px;width:360px;max-width:92vw;text-align:center}
 .folha img{width:240px;height:240px;margin:12px auto;border:1px solid var(--linha);border-radius:10px}
 .folha .x{float:right;cursor:pointer;color:var(--mut);font-size:20px;font-weight:800}
+
+@media(max-width:1080px){ #app{grid-template-columns:300px 1fr} .perfil{position:fixed;right:0;top:52px;bottom:0;width:320px;max-width:92vw;z-index:40;box-shadow:-8px 0 30px rgba(0,0,0,.18);transform:translateX(100%);transition:transform .25s} body.pf-open .perfil{transform:none} }
+@media(min-width:1081px){ #btnPerfil{display:none} }
 </style>
 <link rel="stylesheet" href="/assets/crm-ui.css">
 <script src="/assets/crm-shell.js" defer></script>
@@ -80,37 +98,58 @@ body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink)
   <div class="topo">
     <h1>💬 Atendimento</h1>
     <select id="fDep"><option value="">Todos os departamentos</option></select>
-    <select id="fStatus">
-      <option value="">Todos os status</option>
-      <option value="novo">Novos</option>
-      <option value="em_atendimento">Em atendimento</option>
-      <option value="resolvido">Resolvidos</option>
-    </select>
     <span class="sp"></span>
     <span id="conexao" style="font-size:12px"><span class="dot" id="dot"></span><span id="estado">—</span></span>
-    <button class="btn g" id="btnQR">Conectar WhatsApp</button>
-    <a class="btn g" href="/painel.html">Painel</a>
-    <button class="btn g" id="btnSair">Sair</button>
+    <button class="btn g sm" id="btnBot">🤖 Chatbot</button>
+    <button class="btn g sm" id="btnQR">Conectar</button>
+    <button class="btn g sm" id="btnSair">Sair</button>
   </div>
 
+  <!-- lista -->
   <div class="lista">
+    <div class="tabs">
+      <button data-tab="fila" class="on">Fila</button>
+      <button data-tab="minhas">Minhas</button>
+      <button data-tab="todas">Todas</button>
+    </div>
     <div class="busca"><input type="search" id="busca" placeholder="Buscar nome ou número"></div>
-    <div id="conversas"></div>
+    <div id="conversas" style="flex:1"></div>
   </div>
 
+  <!-- chat -->
   <div class="chat">
     <div class="cab" id="cab" style="display:none">
-      <div class="av2"></div>
       <div><div class="nome" id="cabNome"></div><div class="fone" id="cabFone"></div></div>
       <span class="sp"></span>
-      <select id="selStatus" style="border:1px solid var(--linha);border-radius:8px;padding:6px 8px;font-size:12px">
-        <option value="novo">Novo</option><option value="em_atendimento">Em atendimento</option><option value="resolvido">Resolvido</option>
-      </select>
+      <div class="acbar" id="acbar"></div>
+      <button class="btn g sm" id="btnPerfil">Perfil</button>
     </div>
     <div class="msgs" id="msgs"><div class="vazio">Selecione uma conversa para começar</div></div>
     <div class="barra" id="barra" style="display:none">
       <input type="text" id="campo" placeholder="Digite uma mensagem">
       <button class="btn" id="btnEnviar" title="Enviar">➤</button>
+    </div>
+  </div>
+
+  <!-- perfil do lead -->
+  <div class="perfil" id="perfil">
+    <div class="pf-vazio" id="pfVazio">Abra uma conversa para ver o perfil do lead.</div>
+    <div id="pfBody" style="display:none">
+      <h3>Perfil do lead</h3>
+      <label>Nome</label><input id="pfNome">
+      <label>E-mail</label><input id="pfEmail" type="email">
+      <label>Telefone</label><input id="pfFone" disabled>
+      <label>Temperatura</label>
+      <select id="pfTemp"><option value="frio">Frio</option><option value="morno">Morno</option><option value="quente">Quente</option></select>
+      <label>Tags (separadas por vírgula)</label><input id="pfTags" placeholder="WhatsApp, Gabinete...">
+      <div style="display:flex;gap:8px;margin-top:12px"><button class="btn sm" id="pfSalvar">Salvar</button><span id="pfMsg" style="font-size:12px;align-self:center"></span></div>
+
+      <div class="sec">
+        <h3>Notas internas</h3>
+        <textarea id="ntTexto" rows="2" placeholder="Anotação (não vai pro WhatsApp)"></textarea>
+        <button class="btn g sm" id="ntAdd" style="margin-top:6px">+ Adicionar nota</button>
+        <div id="ntLista"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -119,17 +158,52 @@ body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink)
   <div class="folha">
     <span class="x" onclick="document.getElementById('modalQR').classList.remove('on')">×</span>
     <h3>Conectar o WhatsApp</h3>
-    <p style="font-size:13px;color:#67717a;margin-top:6px">Abra o WhatsApp do número → Aparelhos conectados → Conectar aparelho, e escaneie o código.</p>
+    <p style="font-size:13px;color:#67717a;margin-top:6px">WhatsApp do número → Aparelhos conectados → Conectar aparelho, e escaneie.</p>
     <img id="qrImg" alt="QR" style="display:none">
     <div id="qrMsg" style="font-size:13px;color:#67717a;margin-top:8px">Gerando código…</div>
     <button class="btn" id="btnCriar" style="margin-top:6px;display:none">Criar instância</button>
   </div>
 </div>
 
+<div class="modal" id="modalT">
+  <div class="folha" style="text-align:left">
+    <span class="x" onclick="document.getElementById('modalT').classList.remove('on')">×</span>
+    <h3 style="margin-bottom:10px">Transferir conversa</h3>
+    <label style="font-size:11px;font-weight:800;color:#67717a">Departamento</label>
+    <select id="tDep" style="width:100%;padding:9px;border:1px solid #e3e0d8;border-radius:8px;margin:5px 0 10px"></select>
+    <label style="font-size:11px;font-weight:800;color:#67717a">Atendente</label>
+    <select id="tAtd" style="width:100%;padding:9px;border:1px solid #e3e0d8;border-radius:8px;margin:5px 0 14px"></select>
+    <button class="btn" id="tOk" style="width:100%;justify-content:center">Transferir</button>
+  </div>
+</div>
+
+<div class="modal" id="modalBot">
+  <div class="folha" style="text-align:left;width:560px;max-height:88vh;overflow:auto">
+    <span class="x" onclick="document.getElementById('modalBot').classList.remove('on')">×</span>
+    <h3 style="margin-bottom:4px">Chatbot do atendimento</h3>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin:10px 0"><input type="checkbox" id="botAtivo" style="width:auto"> Bot ligado (responde automaticamente no 1º contato)</label>
+    <label style="font-size:11px;font-weight:800;color:#67717a">Boas-vindas + aceite</label>
+    <textarea id="botBV" rows="7" style="width:100%;padding:8px;border:1px solid #e3e0d8;border-radius:8px;font-size:12.5px;margin:4px 0 8px"></textarea>
+    <label style="font-size:11px;font-weight:800;color:#67717a">Menu</label>
+    <textarea id="botMenu" rows="7" style="width:100%;padding:8px;border:1px solid #e3e0d8;border-radius:8px;font-size:12.5px;margin:4px 0 8px"></textarea>
+    <label style="font-size:11px;font-weight:800;color:#67717a">Resposta a opção inválida</label>
+    <textarea id="botInv" rows="2" style="width:100%;padding:8px;border:1px solid #e3e0d8;border-radius:8px;font-size:12.5px;margin:4px 0 8px"></textarea>
+    <h4 style="margin:12px 0 6px;font-size:13px">Opções do menu</h4>
+    <div id="botOpcoes"></div>
+    <div style="margin-top:14px;display:flex;gap:8px;align-items:center"><button class="btn" id="botSalvar">Salvar tudo</button><span id="botMsg" style="font-size:12px"></span></div>
+    <p style="font-size:11px;color:#9aa4ad;margin-top:8px">Opção "humano" encaminha pro departamento/responsável. "info" só responde o texto. Substitua os [link] pelos endereços reais.</p>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 const $=s=>document.querySelector(s);
-let sb=null, DEPTS={}, CONVS=[], ABERTA=null, token=null, realtimeOn=false;
+let sb=null, DEPTS={}, COLABS={}, COLAB_LISTA=[], CONVS=[], ABERTA=null, LEAD=null, token=null, realtimeOn=false;
+let MEU_ID=null, MEU_NOME='', TAB='fila';
+
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hora=t=>{ if(!t)return''; const d=new Date(t); const h=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); const hoje=new Date().toDateString()===d.toDateString(); return hoje?h:d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}); };
+const ini=n=>{ n=(n||'?').trim(); return (n[0]||'?').toUpperCase(); };
 
 async function cfg(){ try{const c=await (await fetch('/api/config',{cache:'no-store'})).json(); if(c.ok) return c;}catch(e){} return null; }
 async function initSb(){ const c=await cfg(); if(!c){$('#erroLogin').textContent='Config ausente.';return false;} sb=window.supabase.createClient(c.url,c.anonKey); return true; }
@@ -146,99 +220,162 @@ $('#btnSair').addEventListener('click',async()=>{ if(sb) await sb.auth.signOut()
 async function abrir(){
   $('#login').style.display='none'; $('#app').style.display='grid';
   const {data:{session}}=await sb.auth.getSession(); token=session?.access_token;
-  await carregarDepts(); await carregarConversas(); ligarRealtime(); checarConexao();
+  await identificar(); await carregarDepts(); await carregarColabs(); await carregarConversas(); ligarRealtime(); checarConexao();
+}
+async function identificar(){
+  try{ const {data:{session}}=await sb.auth.getSession(); const email=session?.user?.email;
+    const {data}=await sb.from('colaboradores').select('id,nome').ilike('email',email).limit(1);
+    if(data&&data[0]){ MEU_ID=data[0].id; MEU_NOME=data[0].nome; } }catch(e){}
 }
 async function carregarDepts(){
   const {data}=await sb.from('wa_departamentos').select('*').eq('ativo',true).order('ordem');
-  const sel=$('#fDep'); (data||[]).forEach(d=>{ DEPTS[d.id]=d; sel.insertAdjacentHTML('beforeend',`<option value="${d.id}">${esc(d.nome)}</option>`); });
+  const sel=$('#fDep'), td=$('#tDep'); td.innerHTML='<option value="">— manter —</option>';
+  (data||[]).forEach(d=>{ DEPTS[d.id]=d; sel.insertAdjacentHTML('beforeend',`<option value="${d.id}">${esc(d.nome)}</option>`); td.insertAdjacentHTML('beforeend',`<option value="${d.id}">${esc(d.nome)}</option>`); });
 }
-const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const hora=t=>{ if(!t)return''; const d=new Date(t); const h=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); const hoje=new Date().toDateString()===d.toDateString(); return hoje?h:d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}); };
-const ini=n=>{ n=(n||'?').trim(); return (n[0]||'?').toUpperCase(); };
+async function carregarColabs(){
+  const {data}=await sb.from('colaboradores').select('id,nome,status').neq('status','recusado').order('nome');
+  COLAB_LISTA=data||[]; COLAB_LISTA.forEach(c=>COLABS[c.id]=c);
+  const ta=$('#tAtd'); ta.innerHTML='<option value="">— fila (sem atendente) —</option>'+COLAB_LISTA.map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join('');
+}
+
+/* ---- lista ---- */
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ TAB=b.dataset.tab; document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b)); renderConversas(); });
+$('#fDep').addEventListener('change',renderConversas);
+$('#busca').addEventListener('input',renderConversas);
 
 async function carregarConversas(){
-  let q=sb.from('wa_conversas').select('*').order('ultimo_em',{ascending:false,nullsFirst:false}).limit(200);
-  const dep=$('#fDep').value, st=$('#fStatus').value;
-  if(dep) q=q.eq('departamento_id',dep);
-  if(st) q=q.eq('status',st);
-  const {data}=await q; CONVS=data||[]; renderConversas();
+  const {data}=await sb.from('wa_conversas').select('*').order('ultimo_em',{ascending:false,nullsFirst:false}).limit(300);
+  CONVS=data||[]; renderConversas();
+}
+function filtroTab(c){
+  if(TAB==='fila')   return c.status==='novo' || (!c.atendente_id && c.status!=='resolvido');
+  if(TAB==='minhas') return c.atendente_id===MEU_ID && c.status!=='resolvido';
+  return true;
 }
 function renderConversas(){
-  const termo=$('#busca').value.toLowerCase().trim();
+  const termo=$('#busca').value.toLowerCase().trim(); const dep=$('#fDep').value;
   const box=$('#conversas'); box.innerHTML='';
-  CONVS.filter(c=>!termo || (c.nome||'').toLowerCase().includes(termo) || (c.telefone_e164||'').includes(termo))
-  .forEach(c=>{
-    const d=DEPTS[c.departamento_id];
+  const lista=CONVS.filter(c=>filtroTab(c)
+    && (!dep || c.departamento_id===dep)
+    && (!termo || (c.nome||'').toLowerCase().includes(termo) || (c.telefone_e164||'').includes(termo)));
+  if(!lista.length){ box.innerHTML='<div class="vaziolist">Nenhuma conversa aqui.</div>'; return; }
+  lista.forEach(c=>{
+    const d=DEPTS[c.departamento_id]; const at=COLABS[c.atendente_id];
     const el=document.createElement('div'); el.className='conv'+(ABERTA&&ABERTA.id===c.id?' sel':'');
     el.innerHTML=`<div class="av">${ini(c.nome||c.telefone_e164)}</div>
       <div class="mid"><div class="nome">${esc(c.nome||c.telefone_e164)}${d?`<span class="deptag" style="background:${d.cor}">${esc(d.nome)}</span>`:''}</div>
-      <div class="prev">${esc(c.ultimo_texto||'')}</div></div>
+      <div class="prev">${esc(c.ultimo_texto||'')}</div>${at?`<div class="atd">👤 ${esc(at.nome)}</div>`:(c.status==='novo'?'<div class="atd" style="color:#b7791f">● na fila</div>':'')}</div>
       <div class="rt"><div class="hora">${hora(c.ultimo_em)}</div>${c.nao_lidas?`<span class="badge">${c.nao_lidas}</span>`:''}</div>`;
     el.addEventListener('click',()=>abrirConversa(c));
     box.appendChild(el);
   });
 }
-$('#fDep').addEventListener('change',carregarConversas);
-$('#fStatus').addEventListener('change',carregarConversas);
-$('#busca').addEventListener('input',renderConversas);
 
+/* ---- chat ---- */
 async function abrirConversa(c){
   ABERTA=c; renderConversas();
   $('#cab').style.display='flex'; $('#barra').style.display='flex';
   $('#cabNome').textContent=c.nome||c.telefone_e164; $('#cabFone').textContent=c.telefone_e164;
-  $('#selStatus').value=c.status||'novo';
+  renderAcoes();
   const {data}=await sb.from('wa_mensagens').select('*').eq('conversa_id',c.id).order('criado_em');
   renderMsgs(data||[]);
   if(c.nao_lidas){ await sb.from('wa_conversas').update({nao_lidas:0}).eq('id',c.id); c.nao_lidas=0; renderConversas(); }
+  carregarPerfil(c); carregarNotas(c);
 }
-function renderMsgs(ms){
-  const box=$('#msgs'); box.innerHTML='';
-  if(!ms.length){ box.innerHTML='<div class="vazio">Sem mensagens ainda</div>'; return; }
-  ms.forEach(m=>box.appendChild(bolha(m)));
-  box.scrollTop=box.scrollHeight;
+function renderAcoes(){
+  const c=ABERTA; const box=$('#acbar'); const at=COLABS[c.atendente_id];
+  let h='';
+  if(c.status==='resolvido'){ h+=`<span style="font-size:12px;color:#1c8a4e;font-weight:700">✓ Resolvido</span><button class="btn g sm" data-a="reabrir">Reabrir</button>`; }
+  else{
+    if(c.atendente_id===MEU_ID) h+=`<span style="font-size:12px;color:var(--azul);font-weight:700">Você está atendendo</span>`;
+    else if(at) h+=`<span style="font-size:12px;color:var(--mut)">Com ${esc(at.nome)}</span>`;
+    if(c.atendente_id!==MEU_ID) h+=`<button class="btn lar sm" data-a="assumir">Assumir</button>`;
+    h+=`<button class="btn az sm" data-a="transferir">Transferir</button>`;
+    h+=`<button class="btn g sm" data-a="resolver">Resolver</button>`;
+  }
+  box.innerHTML=h;
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>acao(b.dataset.a));
 }
-function bolha(m){
-  const d=document.createElement('div'); d.className='bolha '+(m.direcao==='out'?'out':'in')+(m.status==='erro'?' err':'');
-  const corpo = m.texto ? esc(m.texto) : `<i>[${esc(m.tipo)}]</i>`;
-  d.innerHTML=`${corpo}<span class="meta">${hora(m.criado_em)}${m.direcao==='out'?(m.status==='erro'?' · falhou':' ✓'):''}</span>`;
-  return d;
+async function acao(a){
+  const c=ABERTA; if(!c) return;
+  if(a==='assumir'){ await upd(c,{atendente_id:MEU_ID,status:'em_atendimento',assumido_em:new Date().toISOString()}); }
+  if(a==='resolver'){ await upd(c,{status:'resolvido'}); }
+  if(a==='reabrir'){ await upd(c,{status:'em_atendimento'}); }
+  if(a==='transferir'){ $('#tDep').value=c.departamento_id||''; $('#tAtd').value=c.atendente_id||''; $('#modalT').classList.add('on'); return; }
+  renderAcoes(); renderConversas();
 }
-$('#selStatus').addEventListener('change',async e=>{ if(!ABERTA)return; await sb.from('wa_conversas').update({status:e.target.value}).eq('id',ABERTA.id); ABERTA.status=e.target.value; });
+async function upd(c,patch){ await sb.from('wa_conversas').update(patch).eq('id',c.id); Object.assign(c,patch); }
+$('#tOk').onclick=async()=>{
+  const c=ABERTA; if(!c) return;
+  const dep=$('#tDep').value, atd=$('#tAtd').value;
+  const patch={}; if(dep) patch.departamento_id=dep; patch.atendente_id=atd||null; patch.status=atd?'em_atendimento':'novo';
+  await upd(c,patch); $('#modalT').classList.remove('on'); renderAcoes(); renderConversas();
+};
+
+function renderMsgs(ms){ const box=$('#msgs'); box.innerHTML=''; if(!ms.length){ box.innerHTML='<div class="vazio">Sem mensagens ainda</div>'; return; } ms.forEach(m=>box.appendChild(bolha(m))); box.scrollTop=box.scrollHeight; }
+function bolha(m){ const d=document.createElement('div'); d.className='bolha '+(m.direcao==='out'?'out':'in')+(m.status==='erro'?' err':''); const corpo=m.texto?esc(m.texto):`<i>[${esc(m.tipo)}]</i>`; d.innerHTML=`${corpo}<span class="meta">${hora(m.criado_em)}${m.direcao==='out'?(m.status==='erro'?' · falhou':' ✓'):''}</span>`; return d; }
 
 async function enviar(){
   const txt=$('#campo').value.trim(); if(!txt||!ABERTA) return;
+  // ao enviar, assume a conversa se estiver na fila
+  if(ABERTA.atendente_id!==MEU_ID && MEU_ID){ await upd(ABERTA,{atendente_id:MEU_ID,status:'em_atendimento',assumido_em:new Date().toISOString()}); renderAcoes(); renderConversas(); }
   $('#campo').value=''; $('#btnEnviar').disabled=true;
   try{
     const r=await fetch('/api/wa/enviar',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({conversa_id:ABERTA.id,texto:txt})});
     const j=await r.json(); if(!j.ok){ alert('Falhou: '+(j.erro||'')); }
-    // a mensagem aparece via realtime; recarrega por garantia
     const {data}=await sb.from('wa_mensagens').select('*').eq('conversa_id',ABERTA.id).order('criado_em'); renderMsgs(data||[]);
   }catch(e){ alert('Erro de envio.'); } finally{ $('#btnEnviar').disabled=false; $('#campo').focus(); }
 }
 $('#btnEnviar').addEventListener('click',enviar);
 $('#campo').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); enviar(); } });
+$('#btnPerfil').onclick=()=>document.body.classList.toggle('pf-open');
 
+/* ---- perfil do lead ---- */
+async function carregarPerfil(c){
+  LEAD=null; $('#pfMsg').textContent='';
+  if(!c.lead_id){ $('#pfVazio').style.display='block'; $('#pfBody').style.display='none'; $('#pfVazio').textContent='Sem lead vinculado.'; return; }
+  const {data}=await sb.from('leads').select('*').eq('id',c.lead_id).limit(1);
+  if(!data||!data[0]){ $('#pfVazio').style.display='block'; $('#pfBody').style.display='none'; return; }
+  LEAD=data[0]; $('#pfVazio').style.display='none'; $('#pfBody').style.display='block';
+  $('#pfNome').value=LEAD.nome||''; $('#pfEmail').value=LEAD.email||''; $('#pfFone').value=LEAD.telefone_e164||c.telefone_e164||'';
+  $('#pfTemp').value=LEAD.status_aquecimento||'morno'; $('#pfTags').value=(LEAD.tags||[]).join(', ');
+}
+$('#pfSalvar').onclick=async()=>{
+  if(!LEAD) return; const m=$('#pfMsg');
+  const tags=$('#pfTags').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const patch={ nome:$('#pfNome').value.trim()||null, email:($('#pfEmail').value.trim()||null), status_aquecimento:$('#pfTemp').value, tags, ultima_interacao_em:new Date().toISOString() };
+  const {error}=await sb.from('leads').update(patch).eq('id',LEAD.id);
+  m.textContent=error?('Erro: '+error.message):'Salvo ✓'; m.style.color=error?'#c0392b':'#1c8a4e';
+  if(!error){ Object.assign(LEAD,patch); if(ABERTA){ ABERTA.nome=patch.nome||ABERTA.nome; $('#cabNome').textContent=ABERTA.nome||ABERTA.telefone_e164; renderConversas(); } }
+  setTimeout(()=>m.textContent='',2000);
+};
+async function carregarNotas(c){
+  const {data}=await sb.from('wa_notas').select('*').eq('conversa_id',c.id).order('criado_em',{ascending:false});
+  pintarNotas(data||[]);
+}
+function pintarNotas(ns){ const box=$('#ntLista'); box.innerHTML=ns.map(n=>`<div class="nota">${esc(n.texto)}<div class="m">${esc(n.autor_nome||'')} · ${hora(n.criado_em)}</div></div>`).join(''); }
+$('#ntAdd').onclick=async()=>{
+  const t=$('#ntTexto').value.trim(); if(!t||!ABERTA) return;
+  await sb.from('wa_notas').insert({conversa_id:ABERTA.id, lead_id:ABERTA.lead_id||null, autor_id:MEU_ID, autor_nome:MEU_NOME, texto:t});
+  $('#ntTexto').value=''; carregarNotas(ABERTA);
+};
+
+/* ---- realtime ---- */
 function ligarRealtime(){
   if(realtimeOn) return; realtimeOn=true;
   sb.channel('wa-rt')
-    .on('postgres_changes',{event:'INSERT',schema:'public',table:'wa_mensagens'},p=>{
-      const m=p.new;
-      if(ABERTA && m.conversa_id===ABERTA.id){ $('#msgs').appendChild(bolha(m)); $('#msgs').scrollTop=$('#msgs').scrollHeight; }
-    })
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'wa_mensagens'},p=>{ const m=p.new; if(ABERTA && m.conversa_id===ABERTA.id){ $('#msgs').appendChild(bolha(m)); $('#msgs').scrollTop=$('#msgs').scrollHeight; } })
     .on('postgres_changes',{event:'*',schema:'public',table:'wa_conversas'},()=>carregarConversas())
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'wa_notas'},p=>{ if(ABERTA && p.new.conversa_id===ABERTA.id) carregarNotas(ABERTA); })
     .subscribe();
 }
 
 /* ---- conexão / QR ---- */
 async function apiGet(url){ const r=await fetch(url,{headers:{'Authorization':'Bearer '+token}}); return r.json(); }
-async function checarConexao(){
-  try{ const j=await apiGet('/api/wa/instancia?acao=status'); const on=(j.estado==='open'); $('#dot').className='dot'+(on?' on':''); $('#estado').textContent=on?'Conectado':(j.estado||'—'); }
-  catch(e){ $('#estado').textContent='—'; }
-}
+async function checarConexao(){ try{ const j=await apiGet('/api/wa/instancia?acao=status'); const on=(j.estado==='open'); $('#dot').className='dot'+(on?' on':''); $('#estado').textContent=on?'Conectado':(j.estado||'—'); }catch(e){ $('#estado').textContent='—'; } }
 $('#btnQR').addEventListener('click',async()=>{
   $('#modalQR').classList.add('on'); $('#qrImg').style.display='none'; $('#qrMsg').textContent='Gerando código…'; $('#btnCriar').style.display='none';
-  try{
-    const j=await apiGet('/api/wa/instancia?acao=qr');
+  try{ const j=await apiGet('/api/wa/instancia?acao=qr');
     if(j.base64){ $('#qrImg').src=j.base64.startsWith('data:')?j.base64:('data:image/png;base64,'+j.base64); $('#qrImg').style.display='block'; $('#qrMsg').textContent='Escaneie com o WhatsApp do número.'; poll(); }
     else { $('#qrMsg').textContent='Instância ainda não existe. Clique para criar.'; $('#btnCriar').style.display='inline-flex'; }
   }catch(e){ $('#qrMsg').textContent='Erro ao gerar o código.'; }
@@ -252,6 +389,56 @@ $('#btnCriar').addEventListener('click',async()=>{
 });
 let pollT=null;
 function poll(){ clearInterval(pollT); pollT=setInterval(async()=>{ const j=await apiGet('/api/wa/instancia?acao=status'); if(j.estado==='open'){ clearInterval(pollT); $('#modalQR').classList.remove('on'); checarConexao(); } },3000); }
+
+/* ---- config do chatbot ---- */
+let BOT_OPC=[];
+$('#btnBot').onclick=async()=>{ await carregarBot(); $('#modalBot').classList.add('on'); };
+async function carregarBot(){
+  const [{data:cfg},{data:opc}]=await Promise.all([
+    sb.from('wa_bot_cfg').select('*').eq('id',1).maybeSingle(),
+    sb.from('wa_bot_opcoes').select('*').order('numero'),
+  ]);
+  $('#botAtivo').checked=!!(cfg&&cfg.ativo);
+  $('#botBV').value=(cfg&&cfg.boas_vindas)||''; $('#botMenu').value=(cfg&&cfg.menu_cabecalho)||''; $('#botInv').value=(cfg&&cfg.invalida)||'';
+  BOT_OPC=opc||[];
+  const depOpts='<option value="">— departamento —</option>'+Object.values(DEPTS).map(d=>`<option value="${d.id}">${esc(d.nome)}</option>`).join('');
+  const atdOpts='<option value="">— fila (sem responsável) —</option>'+COLAB_LISTA.map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join('');
+  $('#botOpcoes').innerHTML=BOT_OPC.map((o,i)=>`<div style="border:1px solid #e3e0d8;border-radius:10px;padding:10px;margin-bottom:8px" data-i="${i}">
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><b style="font-size:13px">${o.numero}.</b>
+      <input value="${esc(o.titulo||'')}" data-k="titulo" style="flex:1;padding:6px 8px;border:1px solid #e3e0d8;border-radius:7px;font-size:12.5px">
+      <select data-k="tipo" style="padding:6px;border:1px solid #e3e0d8;border-radius:7px;font-size:12px"><option value="humano"${o.tipo==='humano'?' selected':''}>Humano</option><option value="info"${o.tipo==='info'?' selected':''}>Info</option></select>
+    </div>
+    <textarea data-k="mensagem" rows="3" style="width:100%;padding:7px;border:1px solid #e3e0d8;border-radius:7px;font-size:12px">${esc(o.mensagem||'')}</textarea>
+    <div class="humano-only" style="display:${o.tipo==='humano'?'flex':'none'};gap:8px;margin-top:6px">
+      <select data-k="departamento_id" style="flex:1;padding:6px;border:1px solid #e3e0d8;border-radius:7px;font-size:12px">${depOpts}</select>
+      <select data-k="responsavel_id" style="flex:1;padding:6px;border:1px solid #e3e0d8;border-radius:7px;font-size:12px">${atdOpts}</select>
+    </div></div>`).join('');
+  $('#botOpcoes').querySelectorAll('[data-i]').forEach((box,i)=>{
+    const o=BOT_OPC[i];
+    box.querySelector('[data-k="departamento_id"]').value=o.departamento_id||'';
+    box.querySelector('[data-k="responsavel_id"]').value=o.responsavel_id||'';
+    box.querySelector('[data-k="tipo"]').onchange=(e)=>{ box.querySelector('.humano-only').style.display=e.target.value==='humano'?'flex':'none'; };
+  });
+}
+$('#botSalvar').onclick=async()=>{
+  const m=$('#botMsg'); m.textContent='Salvando…';
+  await sb.from('wa_bot_cfg').update({ ativo:$('#botAtivo').checked, boas_vindas:$('#botBV').value, menu_cabecalho:$('#botMenu').value, invalida:$('#botInv').value, atualizado_em:new Date().toISOString() }).eq('id',1);
+  const boxes=$('#botOpcoes').querySelectorAll('[data-i]');
+  for(let i=0;i<boxes.length;i++){ const box=boxes[i]; const o=BOT_OPC[i];
+    const g=k=>box.querySelector(`[data-k="${k}"]`);
+    const tipo=g('tipo').value;
+    const respSel=g('responsavel_id'); const resp=respSel.value||null;
+    const patch={ titulo:g('titulo').value.trim(), tipo, mensagem:g('mensagem').value,
+      departamento_id: tipo==='humano'?(g('departamento_id').value||null):null,
+      responsavel_id: tipo==='humano'?resp:null,
+      responsavel_nome: (tipo==='humano'&&resp)?(COLABS[resp]?.nome||null):null };
+    await sb.from('wa_bot_opcoes').update(patch).eq('id',o.id);
+  }
+  m.textContent='Salvo ✓'; m.style.color='#1c8a4e'; setTimeout(()=>m.textContent='',1800);
+};
+
+/* SSO: se já logado no CRM, entra direto */
+(async()=>{ try{ if(await initSb()){ const {data:{session}}=await sb.auth.getSession(); if(session) await abrir(); } }catch(e){} })();
 </script>
 </body>
 </html>
