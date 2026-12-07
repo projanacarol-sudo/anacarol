@@ -1,0 +1,196 @@
+/* ============================================================
+   CRM Ana — Design System único (claro · neutro · moderno)
+   Carregue DEPOIS do <style> da página; aqui a gente:
+   1) define os tokens (--c-*)
+   2) remapeia as variáveis antigas de cada página pra esses tokens
+   3) dá skin claro aos componentes (inclusive superfícies "chumbadas")
+   4) desenha a sidebar glass (injetada por crm-shell.js)
+   ============================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root{
+  /* --- tokens base (tema claro) --- */
+  --c-bg:#eef1f6;
+  --c-bg2:#f6f8fb;
+  --c-surface:#ffffff;
+  --c-surface-2:#f3f5f9;
+  --c-surface-3:#e9edf3;
+  --c-ink:#1b2430;
+  --c-ink-2:#454f60;
+  --c-mut:#6a7585;
+  --c-faint:#9aa4b3;
+  --c-line:rgba(20,32,52,.10);
+  --c-line-2:rgba(20,32,52,.16);
+  --c-accent:#4f7cff;
+  --c-accent-d:#3a67ef;
+  --c-accent-ink:#ffffff;
+  --c-accent-soft:rgba(79,124,255,.12);
+  --c-ok:#17a673;
+  --c-warn:#c98a16;
+  --c-danger:#e23d3d;
+  --c-info:#3a67ef;
+  --c-r:14px;    /* raio card */
+  --c-r-s:10px;  /* raio input/btn */
+  --c-pill:999px;
+  --c-shadow:0 10px 28px rgba(22,34,60,.12);
+  --c-shadow-s:0 1px 3px rgba(22,34,60,.08),0 4px 14px rgba(22,34,60,.06);
+  --c-glass:rgba(255,255,255,.68);
+  --c-navw:248px;
+  --c-font:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+
+  /* --- remapeia variáveis ANTIGAS das páginas pros tokens novos --- */
+  --brand:var(--c-accent); --brand-d:var(--c-accent-d);
+  --ink:var(--c-ink); --muted:var(--c-mut); --mut:var(--c-mut);
+  --line:var(--c-line); --linha:var(--c-line); --bg:var(--c-bg);
+  --card:var(--c-surface);
+  --verde:var(--c-ok); --verde2:var(--c-ok); --verm:var(--c-danger); --vermelho:var(--c-danger);
+  --azul:var(--c-info); --laranja:var(--c-accent); --laranja-2:var(--c-accent-d);
+  --amarelo:var(--c-warn); --amarelo-2:var(--c-warn); --gold:var(--c-warn);
+  --lar:var(--c-accent); --lar2:var(--c-accent-d);
+  --wine:var(--c-surface-2); --wine2:var(--c-surface-3);
+  --plum:var(--c-surface-2); --cream:var(--c-surface); --ivory:var(--c-surface);
+  --preto:var(--c-bg); --preto-2:var(--c-surface); --preto-3:var(--c-surface-2);
+  --branco:var(--c-ink); --soft:var(--c-mut); --cinza:var(--c-mut); --cinza-2:var(--c-faint);
+  --bg-soft:var(--c-surface-2);
+  --d:var(--c-font); --c:var(--c-font); --f:var(--c-font); --font:var(--c-font); --m:var(--c-font);
+}
+
+/* ---------------- base ---------------- */
+body{
+  background:radial-gradient(1100px 520px at 82% -8%, #e7ecfb 0%, var(--c-bg2) 42%, var(--c-bg) 100%) !important;
+  color:var(--c-ink) !important;
+  font-family:var(--c-font) !important;
+  min-height:100vh;
+}
+::selection{background:rgba(79,124,255,.25)}
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-thumb{background:rgba(20,32,52,.22);border-radius:20px;border:3px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-track{background:transparent}
+a{color:var(--c-accent)}
+h1,h2,h3,h4{color:var(--c-ink)}
+
+/* ---------------- superfícies genéricas ---------------- */
+.card,.box,.kpi,.panel-box,.ecard,.folha,.cl,.novo,
+#login .card,.modal .folha,.modal>div{
+  background:var(--c-surface) !important;
+  border-color:var(--c-line) !important;
+  color:var(--c-ink);
+}
+.box,.kpi,.ecard{box-shadow:var(--c-shadow-s)}
+
+/* inputs */
+input,select,textarea{
+  background:#fff !important;
+  color:var(--c-ink) !important;
+  border:1px solid var(--c-line-2) !important;
+  border-radius:var(--c-r-s) !important;
+}
+input::placeholder,textarea::placeholder{color:var(--c-faint)}
+input:focus,select:focus,textarea:focus{outline:2px solid rgba(79,124,255,.45);outline-offset:0;border-color:transparent !important}
+select option{background:#fff;color:var(--c-ink)}
+label{color:var(--c-ink-2)}
+
+/* botões */
+.btn,button.btn{
+  background:var(--c-accent) !important;color:var(--c-accent-ink) !important;
+  border:0 !important;border-radius:var(--c-r-s) !important;font-weight:600;
+}
+.btn:hover,button.btn:hover{background:var(--c-accent-d) !important}
+.btn.ghost,.btn.g,.btn.sec,.btn.outline{
+  background:var(--c-surface) !important;color:var(--c-ink) !important;
+  border:1px solid var(--c-line-2) !important;
+}
+.btn.ghost:hover,.btn.g:hover{background:var(--c-surface-2) !important}
+
+/* tabelas */
+table{background:var(--c-surface) !important;border:1px solid var(--c-line) !important;border-radius:12px;overflow:hidden}
+th{background:var(--c-surface-3) !important;color:var(--c-ink) !important;border-color:var(--c-line) !important}
+td{border-color:var(--c-line) !important;color:var(--c-ink-2)}
+tr:hover td{background:rgba(20,32,52,.03)}
+
+/* pills / badges */
+.pill,.badge,.tag{border-radius:var(--c-pill)}
+.pill.morno{background:rgba(201,138,22,.16) !important;color:#946b12 !important}
+.pill.quente{background:rgba(226,61,61,.14) !important;color:#c0392b !important}
+.pill.frio{background:rgba(79,124,255,.14) !important;color:#3a67ef !important}
+
+/* ---------------- painel.html (superfícies específicas) ---------------- */
+header.top{background:rgba(255,255,255,.78) !important;backdrop-filter:blur(12px);color:var(--c-ink) !important;border-bottom:1px solid var(--c-line)}
+header.top .logo{color:var(--c-ink)} header.top .logo span{color:var(--c-accent)}
+header.top .who{color:var(--c-mut) !important}
+header.top button{background:var(--c-surface) !important;border:1px solid var(--c-line-2) !important;color:var(--c-ink) !important}
+nav.tabs{background:var(--c-surface) !important;border-bottom:1px solid var(--c-line) !important}
+nav.tabs button{color:var(--c-mut) !important}
+nav.tabs button.active{color:var(--c-accent) !important;border-bottom-color:var(--c-accent) !important}
+.kpi,.box{background:var(--c-surface) !important;border:1px solid var(--c-line) !important}
+.kpi .val{color:var(--c-ink)}
+.ecard .thumb{background:var(--c-surface-3) !important}
+.emetric>div{background:var(--c-surface-2) !important;border:1px solid var(--c-line) !important}
+.toast{background:#1b2430 !important;color:#fff !important;box-shadow:var(--c-shadow)}
+.ovtrack,.kbcol{background:var(--c-surface-2) !important}
+.kcard{background:var(--c-surface) !important;border-left-color:var(--c-accent) !important;box-shadow:var(--c-shadow-s)}
+.cvwrap{background:var(--c-bg2) !important}
+.cvbar{background:rgba(255,255,255,.82) !important;backdrop-filter:blur(10px);color:var(--c-ink)}
+.cnode{background:var(--c-surface) !important;border-color:var(--c-line-2) !important}
+.modal{background:var(--c-surface) !important;color:var(--c-ink)}
+.modal.bg,.ov,.overlay{background:rgba(20,28,45,.45) !important}
+
+/* ============================================================
+   SIDEBAR GLASS  (markup criado por crm-shell.js)
+   ============================================================ */
+.crm-nav,.crm-nav *{box-sizing:border-box}
+.crm-nav{
+  position:fixed;top:0;left:0;bottom:0;width:var(--c-navw);z-index:1000;
+  display:flex;flex-direction:column;gap:3px;padding:18px 14px;
+  background:var(--c-glass);
+  backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);
+  border-right:1px solid var(--c-line-2);
+  box-shadow:2px 0 24px rgba(22,34,60,.08);
+  transition:transform .28s ease;overflow-y:auto;
+}
+.crm-nav .brand{display:flex;align-items:center;gap:10px;padding:4px 10px 16px;color:var(--c-ink);font-weight:800;letter-spacing:.2px}
+.crm-nav .brand .dot{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--c-accent),#7a6cff);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 4px 14px rgba(79,124,255,.4)}
+.crm-nav .brand small{display:block;font-size:11px;font-weight:500;color:var(--c-mut);letter-spacing:.3px}
+.crm-nav .sec{font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--c-faint);padding:12px 12px 6px;font-weight:700}
+.crm-nav a.item{
+  display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:11px;
+  color:var(--c-ink-2);text-decoration:none;font-size:14px;font-weight:500;line-height:1;
+  transition:background .15s,color .15s;
+}
+.crm-nav a.item svg{width:18px;height:18px;flex:0 0 18px;stroke:currentColor;opacity:.85}
+.crm-nav a.item:hover{background:rgba(20,32,52,.05);color:var(--c-ink)}
+.crm-nav a.item.active{background:var(--c-accent-soft);color:var(--c-accent-d)}
+.crm-nav a.item.active svg{opacity:1;stroke:var(--c-accent)}
+.crm-nav .spacer{flex:1}
+.crm-nav .foot{border-top:1px solid var(--c-line);padding-top:10px;margin-top:6px;color:var(--c-faint);font-size:11px;padding-left:12px}
+
+/* botão hamburguer (mobile) */
+.crm-burger{
+  position:fixed;top:12px;left:12px;z-index:1002;display:none;
+  width:42px;height:42px;border-radius:11px;border:1px solid var(--c-line-2);
+  background:var(--c-glass);backdrop-filter:blur(12px);color:var(--c-ink);
+  align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--c-shadow-s);
+}
+.crm-ov{position:fixed;inset:0;background:rgba(20,28,45,.4);z-index:999;opacity:0;pointer-events:none;transition:opacity .25s}
+
+/* desloca o conteúdo da página pra abrir espaço da sidebar (desktop) */
+body.crm-has-nav{padding-left:var(--c-navw)}
+
+/* ---------- responsivo ---------- */
+/* monitores desktop menores / notebooks: sidebar mais estreita */
+@media(max-width:1280px){ :root{--c-navw:216px} .crm-nav a.item{font-size:13.5px;padding:9px 11px} }
+@media(max-width:1120px){ :root{--c-navw:200px} }
+
+/* tablet / celular: sidebar vira gaveta */
+@media(max-width:980px){
+  body.crm-has-nav{padding-left:0}
+  .crm-nav{width:260px;transform:translateX(-100%)}
+  body.crm-nav-open .crm-nav{transform:translateX(0)}
+  body.crm-nav-open .crm-ov{opacity:1;pointer-events:auto}
+  .crm-burger{display:flex}
+  /* respira pro hamburguer não cobrir títulos */
+  body.crm-has-nav header.top,body.crm-has-nav .topo{padding-left:64px !important}
+}
+@media(max-width:560px){
+  body.crm-has-nav main,body.crm-has-nav .wrap{padding-left:12px !important;padding-right:12px !important}
+}
