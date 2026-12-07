@@ -181,7 +181,7 @@
     <button id="btnLogout">Sair</button>
   </header>
 
-  <nav class="tabs">
+  <nav class="tabs" style="display:none">
     <button data-tab="overview" class="active">Visão geral</button>
     <button data-tab="leads">Leads</button>
     <button data-tab="email">E-mail / Funil</button>
@@ -454,6 +454,7 @@ async function boot(){
   await loadMyAcl(); aplicarAcl();
   await loadRefs();
   loadOverview();
+  tabFromHash();
 }
 
 /* ============ CONTROLE DE ACESSO (ACL) ============ */
@@ -513,6 +514,17 @@ $$("nav.tabs button").forEach(b => b.addEventListener("click", () => {
   if (b.dataset.tab==="notificacoes") loadNotificacoes();
   aplicarEdicao(b.dataset.tab);
 }));
+
+/* abre uma aba pelo nome (usado pela sidebar via /painel#<tab>) */
+window.abrirTab = function(key){
+  const b = document.querySelector('nav.tabs button[data-tab="'+key+'"]');
+  if(b) b.click();
+};
+function tabFromHash(){
+  const k = (location.hash||'').replace('#','').trim();
+  if(k) window.abrirTab(k);
+}
+window.addEventListener('hashchange', tabFromHash);
 
 /* ================= NOTIFICAÇÕES (PUSH) ================= */
 let NOTIF_COLABS=[];

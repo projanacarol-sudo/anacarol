@@ -20,18 +20,18 @@ textarea{min-height:60px;resize:vertical} label{font-size:10px;font-weight:800;l
 .cl{background:#17100F;border:1px solid var(--linha);border-radius:16px;padding:26px;width:340px}
 .cl input{margin-bottom:9px} .cl .btn{width:100%;justify-content:center;margin-top:5px}
 #erro{color:#e67;font-size:13px;min-height:16px}
-.mod{background:#17100F;border:1px solid var(--linha);border-radius:14px;padding:14px;margin-bottom:14px}
+.mod{background:var(--c-surface,#fff);border:1px solid var(--c-line,rgba(20,32,52,.1));border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:var(--c-shadow-s,0 1px 3px rgba(22,34,60,.08))}
 .mod .lh{display:flex;gap:9px;align-items:flex-end}
 .mod .lh .f1{flex:1} .mod .lh .f0{width:80px}
-.aula{background:#0c0908;border:1px solid var(--linha);border-radius:11px;margin-top:9px}
+.aula{background:var(--c-surface-2,#f3f5f9);border:1px solid var(--c-line,rgba(20,32,52,.1));border-radius:11px;margin-top:9px}
 .aula .cab{display:flex;align-items:center;gap:9px;padding:10px 12px;cursor:pointer}
-.aula .cab .t{flex:1;font-weight:700;font-size:14px} .aula .cab .meta{font-size:11px;color:var(--cinza)}
-.aula .corpo{padding:0 12px 12px;display:none} .aula.aberta .corpo{display:block}
+.aula .cab .t{flex:1;font-weight:700;font-size:14px;color:var(--c-ink,#1b2430)} .aula .cab .meta{font-size:11px;color:var(--c-mut,#6a7585)}
+.aula .corpo{padding:0 12px 12px;display:none;border-top:1px solid var(--c-line,rgba(20,32,52,.1));margin-top:2px;padding-top:12px} .aula.aberta .corpo{display:block}
 .row{display:flex;gap:9px} .row>div{flex:1}
 .mat{display:flex;gap:8px;align-items:flex-end;margin-top:7px}
-.msg{font-size:11px;min-height:14px;margin-top:4px} .msg.ok{color:#8fe3a9} .msg.err{color:#e67}
+.msg{font-size:11px;min-height:14px;margin-top:4px} .msg.ok{color:#17a673} .msg.err{color:#c0392b}
 .add{margin-top:9px}
-.chip{font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:#2a1a12;color:#e0a} .chip.off{background:#3a2a24;color:#b9a99f}
+.chip{font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(23,166,115,.16);color:#17a673} .chip.off{background:#eceff4;color:#6a7585}
 </style>
 <link rel="stylesheet" href="/assets/crm-ui.css">
 <script src="/assets/crm-shell.js" defer></script>
@@ -46,10 +46,23 @@ textarea{min-height:60px;resize:vertical} label{font-size:10px;font-weight:800;l
   </div>
 </div>
 
+<div class="wrap" id="cursos" style="display:none">
+  <div class="topo">
+    <h1>Cursos <b>EAD</b></h1>
+    <div style="display:flex;gap:8px">
+      <button class="btn g" id="novoCurso">+ Curso</button>
+      <button class="btn g" id="sairMenu">Sair</button>
+    </div>
+  </div>
+  <p style="color:var(--c-mut,#6a7585);margin:-6px 0 16px;font-size:14px">Escolha um curso para editar o conteúdo. Novos cursos podem ser criados no botão “+ Curso”.</p>
+  <div id="curso-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px"></div>
+</div>
+
 <div class="wrap" id="painel" style="display:none">
   <div class="topo">
-    <h1>Admin do <b>Curso SQG</b></h1>
+    <h1>Admin · <b id="curso-nome">Curso</b></h1>
     <div style="display:flex;gap:8px">
+      <button class="btn g" id="voltarCursos">← Cursos</button>
       <a class="btn g" href="/curso.html" target="_blank">👁 Ver curso</a>
       <button class="btn g" id="addMod">+ Módulo</button>
       <button class="btn g" id="sair">Sair</button>
@@ -61,19 +74,64 @@ textarea{min-height:60px;resize:vertical} label{font-size:10px;font-weight:800;l
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 const $=s=>document.querySelector(s);
-let sb=null, MODS=[], AULAS=[], MATS=[];
+let sb=null, MODS=[], AULAS=[], MATS=[], CURSO=null, CURSOS=[];
 async function cfg(){ try{const c=await (await fetch('/api/config',{cache:'no-store'})).json(); if(c.ok)return c;}catch(e){} return null; }
 async function initSb(){ const c=await cfg(); if(!c){$('#erro').textContent='Config ausente';return false;} sb=window.supabase.createClient(c.url,c.anonKey); return true; }
 async function entrar(){ const email=$('#email').value.trim(),senha=$('#senha').value; if(!email||!senha)return; if(!sb&&!(await initSb()))return; $('#btnEntrar').disabled=true;$('#erro').textContent='';
-  try{ const {error}=await sb.auth.signInWithPassword({email,password:senha}); if(error)throw new Error('E-mail ou senha inválidos.'); $('#login').style.display='none';$('#painel').style.display='block'; carregar(); }
+  try{ const {error}=await sb.auth.signInWithPassword({email,password:senha}); if(error)throw new Error('E-mail ou senha inválidos.'); abrirMenu(); }
   catch(e){ $('#erro').textContent=e.message; } finally{ $('#btnEntrar').disabled=false; } }
 $('#btnEntrar').onclick=entrar; $('#senha').addEventListener('keydown',e=>{if(e.key==='Enter')entrar();});
 $('#sair').onclick=async()=>{ if(sb)await sb.auth.signOut(); location.reload(); };
+$('#sairMenu').onclick=async()=>{ if(sb)await sb.auth.signOut(); location.reload(); };
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
+/* ───────── MENU DE CURSOS ───────── */
+function abrirMenu(){ $('#login').style.display='none'; $('#painel').style.display='none'; $('#cursos').style.display='block'; carregarCursos(); }
+$('#voltarCursos').onclick=abrirMenu;
+
+async function carregarCursos(){
+  const grid=$('#curso-grid'); grid.innerHTML='<div style="color:var(--c-mut,#6a7585);padding:14px">Carregando cursos…</div>';
+  try{
+    const { data, error }=await sb.from('ead_cursos').select('*').order('ordem').order('criado_em');
+    if(error) throw error;
+    CURSOS=data||[];
+    await Promise.all(CURSOS.map(async c=>{ try{ const {count}=await sb.from('ead_modulos').select('id',{count:'exact',head:true}).eq('curso_id',c.id); c._n=count||0; }catch(e){ c._n=null; } }));
+    pintarCursos();
+  }catch(e){ grid.innerHTML='<div style="color:#c0392b;padding:14px">Erro: '+esc(e.message||e)+'</div>'; }
+}
+function pintarCursos(){
+  const grid=$('#curso-grid');
+  if(!CURSOS.length){ grid.innerHTML='<div style="color:var(--c-mut,#6a7585);padding:14px">Nenhum curso ainda. Crie no botão “+ Curso”.</div>'; return; }
+  grid.innerHTML=CURSOS.map(c=>{
+    const cor=c.cor||'#4f7cff'; const n=(c._n==null)?'—':c._n;
+    return `<div class="curso-card" data-id="${c.id}" style="background:var(--c-surface,#fff);border:1px solid var(--c-line,rgba(20,32,52,.1));border-left:5px solid ${cor};border-radius:14px;padding:16px;cursor:pointer;box-shadow:var(--c-shadow-s,0 1px 3px rgba(22,34,60,.08));color:var(--c-ink,#1b2430)">
+      <div style="font-weight:800;font-size:16px;line-height:1.2">${esc(c.nome)}</div>
+      ${c.descricao?`<div style="font-size:13px;color:var(--c-mut,#6a7585);margin-top:4px">${esc(c.descricao)}</div>`:''}
+      <div style="display:flex;align-items:baseline;gap:6px;margin-top:12px"><span style="font-size:24px;font-weight:800">${n}</span><span style="font-size:12px;color:var(--c-mut,#6a7585)">módulos</span></div>
+      <div style="text-align:right;margin-top:10px"><span class="btn" style="padding:6px 12px;font-size:12px">Editar →</span></div>
+    </div>`;
+  }).join('');
+  grid.querySelectorAll('.curso-card').forEach(el=>el.onclick=()=>abrirCurso(el.getAttribute('data-id')));
+}
+function abrirCurso(id){
+  CURSO=CURSOS.find(c=>c.id===id); if(!CURSO) return;
+  $('#cursos').style.display='none'; $('#painel').style.display='block';
+  $('#curso-nome').textContent=CURSO.nome;
+  carregar();
+}
+async function novoCurso(){
+  const nome=(prompt('Nome do novo curso:')||'').trim(); if(!nome) return;
+  const descricao=(prompt('Descrição (opcional):')||'').trim()||null;
+  try{ const {error}=await sb.from('ead_cursos').insert({nome,descricao}); if(error)throw error; carregarCursos(); }
+  catch(e){ alert('Não foi possível criar: '+(e.message||e)); }
+}
+$('#novoCurso').onclick=novoCurso;
+
 async function carregar(){
+  const mq = CURSO && CURSO.id ? sb.from('ead_modulos').select('*').eq('curso_id',CURSO.id).order('ordem')
+                               : sb.from('ead_modulos').select('*').order('ordem');
   const [m,a,t]=await Promise.all([
-    sb.from('ead_modulos').select('*').order('ordem'),
+    mq,
     sb.from('ead_aulas').select('*').order('ordem'),
     sb.from('ead_materiais').select('*').order('ordem'),
   ]);
@@ -162,10 +220,10 @@ function rowMat(m){
   return d;
 }
 function flash(el,error){ el.className='msg '+(error?'err':'ok'); el.textContent=error?error.message:'Salvo ✓'; setTimeout(()=>el.textContent='',1800); }
-$('#addMod').onclick=async()=>{ const {data}=await sb.from('ead_modulos').insert({titulo:'Novo módulo',ordem:MODS.length+1}).select().single(); MODS.push(data); render(); };
+$('#addMod').onclick=async()=>{ const row={titulo:'Novo módulo',ordem:MODS.length+1}; if(CURSO&&CURSO.id) row.curso_id=CURSO.id; const {data}=await sb.from('ead_modulos').insert(row).select().single(); MODS.push(data); render(); };
 
-/* Se já estiver logado no CRM (mesma sessão), entra direto sem pedir senha */
-(async()=>{ try{ if(await initSb()){ const {data:{session}}=await sb.auth.getSession(); if(session){ $('#login').style.display='none'; $('#painel').style.display='block'; carregar(); } } }catch(e){} })();
+/* Se já estiver logado no CRM (mesma sessão), abre o menu de cursos sem pedir senha */
+(async()=>{ try{ if(await initSb()){ const {data:{session}}=await sb.auth.getSession(); if(session){ abrirMenu(); } } }catch(e){} })();
 </script>
 </body>
 </html>

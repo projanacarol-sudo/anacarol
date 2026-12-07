@@ -178,13 +178,30 @@ td.end{white-space:normal;max-width:280px;line-height:1.4;}
   </div>
 </div>
 
+<!-- ══════ MENU DE ROMANEIOS ══════ -->
+<div class="wrap" id="tela-menu" style="display:none;">
+  <div class="topo">
+    <h1>Romaneios <b>Ana Carolina</b></h1>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn" id="btn-novo-rom">＋ Novo romaneio</button>
+      <button class="btn btn-2" id="btn-sair-menu">Sair</button>
+    </div>
+  </div>
+  <p style="color:var(--c-mut,#6a7585);margin:-4px 0 18px;font-size:14px">
+    Escolha uma entrega para abrir o romaneio. As novas inscrições entram no romaneio marcado como <b>atual</b>.
+  </p>
+  <div id="rom-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;">
+    <div class="carregando" style="padding:20px;color:var(--c-mut,#6a7585)">Carregando romaneios…</div>
+  </div>
+</div>
+
 <!-- ══════ PAINEL ══════ -->
 <div class="wrap" id="tela-painel" style="display:none;">
 
   <div class="topo">
-    <h1>Romaneio <b>Ana Carolina</b></h1>
+    <h1>Romaneio <b id="rom-nome">Ana Carolina</b></h1>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
-      <a class="btn" href="/comite.html" style="text-decoration:none;background:var(--amarelo);color:#3a2600">＋ Retirada no local</a>
+      <button class="btn btn-2" id="btn-voltar-rom">← Romaneios</button>
       <a class="btn btn-2" href="/atendimento.html" style="text-decoration:none">💬 Atendimento</a>
       <a class="btn btn-2" href="/curso-admin.html" style="text-decoration:none">🎓 Curso (conteúdo)</a>
       <a class="btn btn-2" href="/curso-alunos.html" style="text-decoration:none">👩‍🎓 Alunos</a>
@@ -329,7 +346,7 @@ async function entrar(){
   try{
     const { error } = await sb.auth.signInWithPassword({ email, password: senha });
     if(error) throw new Error('E-mail ou senha inválidos.');
-    abrirPainel();
+    abrirMenu();
   }catch(e){
     $('#erro-login').textContent = e.message;
   }finally{
@@ -343,16 +360,105 @@ $('#email').addEventListener('keydown', e => { if(e.key === 'Enter') $('#senha')
 async function sair(){
   if(sb) await sb.auth.signOut();
   $('#tela-painel').style.display = 'none';
+  $('#tela-menu').style.display = 'none';
   $('#tela-login').style.display = 'flex';
 }
 $('#btn-sair').addEventListener('click', sair);
+$('#btn-sair-menu').addEventListener('click', sair);
 
-function abrirPainel(){
+/* ═══════════ MENU DE ROMANEIOS ═══════════ */
+let ROM = null, ROMS = [];
+
+function abrirMenu(){
   $('#tela-login').style.display = 'none';
+  $('#tela-painel').style.display = 'none';
+  $('#tela-menu').style.display = 'block';
+  carregarRomaneios();
+}
+$('#btn-voltar-rom').addEventListener('click', abrirMenu);
+
+async function carregarRomaneios(){
+  const grid = $('#rom-grid');
+  grid.innerHTML = '<div class="carregando" style="padding:20px;color:var(--c-mut,#6a7585)">Carregando romaneios…</div>';
+  try{
+    const { data, error } = await sb.from('romaneios').select('*').order('ativo',{ascending:false}).order('ordem').order('criado_em',{ascending:false});
+    if(error) throw error;
+    ROMS = data || [];
+    // contagens por romaneio (head/count — leve)
+    await Promise.all(ROMS.map(async r => {
+      try{ const { count } = await sb.from('apoiadores').select('id',{count:'exact',head:true}).eq('romaneio_id', r.id); r._n = count||0; }
+      catch(e){ r._n = null; }
+    }));
+    pintarRomaneios();
+  }catch(e){
+    grid.innerHTML = `<div class="vazio" style="padding:20px;color:var(--vermelho,#c0392b)">Erro ao carregar: ${esc(e.message||e)}</div>`;
+  }
+}
+
+function pintarRomaneios(){
+  const grid = $('#rom-grid');
+  if(!ROMS.length){ grid.innerHTML = '<div style="padding:20px;color:var(--c-mut,#6a7585)">Nenhum romaneio ainda. Crie o primeiro no botão “＋ Novo romaneio”.</div>'; return; }
+  grid.innerHTML = ROMS.map(r => {
+    const cor = r.cor || '#4f7cff';
+    const data = r.criado_em ? new Date(r.criado_em).toLocaleDateString('pt-BR') : '';
+    const n = (r._n==null) ? '—' : r._n.toLocaleString('pt-BR');
+    return `<div class="card rom-card" data-id="${r.id}" style="background:var(--c-surface,#fff);border:1px solid var(--c-line,rgba(20,32,52,.1));border-left:5px solid ${cor};border-radius:14px;padding:16px 16px 14px;cursor:pointer;box-shadow:var(--c-shadow-s,0 1px 3px rgba(22,34,60,.08))">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
+        <div style="font-family:var(--d);font-weight:800;font-size:16px;line-height:1.2">${esc(r.nome)}</div>
+        ${r.ativo ? '<span class="pill" style="background:rgba(23,166,115,.15);color:#17a673;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;padding:3px 9px;border-radius:999px;white-space:nowrap">Atual</span>' : ''}
+      </div>
+      ${r.descricao ? `<div style="font-size:13px;color:var(--c-mut,#6a7585);margin-top:4px">${esc(r.descricao)}</div>` : ''}
+      <div style="display:flex;align-items:baseline;gap:6px;margin-top:12px">
+        <span style="font-size:26px;font-weight:800">${n}</span>
+        <span style="font-size:12px;color:var(--c-mut,#6a7585)">cadastros</span>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:8px">
+        <span style="font-size:11px;color:var(--c-faint,#9aa4b3)">criado ${data}</span>
+        <div style="display:flex;gap:6px">
+          ${r.ativo ? '' : `<button class="btn btn-2 rom-ativar" data-id="${r.id}" style="padding:6px 10px;font-size:12px">Tornar atual</button>`}
+          <button class="btn rom-abrir" data-id="${r.id}" style="padding:6px 12px;font-size:12px">Abrir →</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  grid.querySelectorAll('.rom-card').forEach(c => c.addEventListener('click', e => {
+    if(e.target.closest('.rom-ativar')) return;   // o "tornar atual" trata sozinho
+    abrirRomaneio(c.getAttribute('data-id'));
+  }));
+  grid.querySelectorAll('.rom-ativar').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); ativarRomaneio(b.getAttribute('data-id')); }));
+}
+
+function abrirRomaneio(id){
+  ROM = ROMS.find(r => r.id === id); if(!ROM) return;
+  $('#tela-menu').style.display = 'none';
   $('#tela-painel').style.display = 'block';
+  $('#rom-nome').textContent = ROM.nome;
   carregar();
   carregarFlagImpressos();
 }
+
+async function ativarRomaneio(id){
+  const r = ROMS.find(x => x.id === id); if(!r) return;
+  if(!confirm(`Tornar "${r.nome}" o romaneio ATUAL?\n\nAs novas inscrições passam a entrar nele.`)) return;
+  try{
+    await sb.from('romaneios').update({ ativo:false }).neq('id', id);
+    const { error } = await sb.from('romaneios').update({ ativo:true }).eq('id', id);
+    if(error) throw error;
+    carregarRomaneios();
+  }catch(e){ alert('Não foi possível: ' + (e.message||e)); }
+}
+
+async function novoRomaneio(){
+  const nome = (prompt('Nome do novo romaneio (ex.: Kit Natal 2026):')||'').trim();
+  if(!nome) return;
+  const descricao = (prompt('Descrição (opcional):')||'').trim() || null;
+  try{
+    const { error } = await sb.from('romaneios').insert({ nome, descricao, ativo:false });
+    if(error) throw error;
+    carregarRomaneios();
+  }catch(e){ alert('Não foi possível criar: ' + (e.message||e)); }
+}
+$('#btn-novo-rom').addEventListener('click', novoRomaneio);
 
 /* ─── interruptor: cadastro de materiais impressos ──────────── */
 let IMPRESSOS_ATIVO = true, flagOcupado = false;
@@ -393,9 +499,9 @@ async function carregar(){
     // até acabar, para nunca travar em 1000.
     const PAG = 1000; let inicio = 0; let todos = [];
     for(;;){
-      const { data, error } = await sb.from('apoiadores')
-        .select('*').order('criado_em', { ascending:false })
-        .range(inicio, inicio + PAG - 1);
+      let q = sb.from('apoiadores').select('*').order('criado_em', { ascending:false });
+      if(ROM && ROM.id) q = q.eq('romaneio_id', ROM.id);
+      const { data, error } = await q.range(inicio, inicio + PAG - 1);
       if(error) throw new Error(error.message);
       const lote = data || [];
       todos = todos.concat(lote);

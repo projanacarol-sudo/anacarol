@@ -127,7 +127,12 @@ async function carregar(){
   const j=await api('GET'); if(!j.ok){ $('#corpo').innerHTML='<tr><td colspan="6">Erro ao carregar.</td></tr>'; return; }
   ALUNOS=j.alunos||[]; $('#cont').textContent='· '+ALUNOS.length; render();
   carregarMC();
+  abrirConfigSeHash();
 }
+function abrirConfigSeHash(){
+  if(location.hash==='#config'){ const b=$('#mcBox'); if(b){ b.open=true; setTimeout(()=>b.scrollIntoView({behavior:'smooth',block:'start'}),120); } }
+}
+window.addEventListener('hashchange', abrirConfigSeHash);
 
 async function carregarMC(){
   try{
