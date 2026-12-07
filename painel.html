@@ -189,6 +189,7 @@
     <button data-tab="tarefas">Tarefas</button>
     <button data-tab="email-gen">Gerador de E-mail</button>
     <button data-tab="disparo">Disparo de e-mail</button>
+    <button data-tab="wa-massa">Disparo WhatsApp</button>
     <button data-tab="canais">Grupos e Redes</button>
     <button data-tab="colaboradores">Colaboradores</button>
     <button data-tab="romaneio">Romaneio Materiais</button>
@@ -345,6 +346,36 @@
     </section>
 
     <!-- ------- COLABORADORES ------- -->
+    <section class="panel" id="panel-wa-massa">
+      <div class="box">
+        <h3 style="margin:0 0 4px">Disparo WhatsApp (ManyChat)</h3>
+        <p class="muted" style="font-size:13px;margin:0 0 14px">Segmente os leads por tags, defina a tag que inicia o fluxo no ManyChat e dispare em lotes. Usa a mesma conta/token da automação do curso.</p>
+        <div class="row2">
+          <div>
+            <label style="font-size:12px;font-weight:800;color:var(--muted)">Incluir leads com estas tags <span class="muted" style="font-weight:400">(qualquer uma)</span></label>
+            <div id="waInc" style="max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin:6px 0 12px"></div>
+          </div>
+          <div>
+            <label style="font-size:12px;font-weight:800;color:var(--muted)">Excluir leads com estas tags</label>
+            <div id="waExc" style="max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin:6px 0 12px"></div>
+          </div>
+        </div>
+        <label style="font-size:12px;font-weight:800;color:var(--muted)">Tag de disparo no ManyChat <span class="muted" style="font-weight:400">(inicia o fluxo)</span></label>
+        <input id="waTag" placeholder="ex.: Campanha WhatsApp SQG" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;margin:6px 0 14px">
+        <div style="display:flex;gap:20px;align-items:flex-end;flex-wrap:wrap">
+          <div><label style="font-size:12px;font-weight:800;color:var(--muted)">Leads por lote</label><br><input id="waPorLote" type="number" value="50" min="1" style="width:120px;padding:10px;border:1px solid var(--line);border-radius:9px;margin-top:6px"></div>
+          <div style="font-size:14px;color:var(--ink)">Total: <b id="waTotal">—</b> &nbsp;·&nbsp; Lotes: <b id="waLotes">—</b></div>
+          <button class="btn ghost" id="waRecount">↻ Recalcular</button>
+        </div>
+        <div class="prog" id="waProg" style="display:none;height:8px;background:#eef2f4;border-radius:9px;overflow:hidden;margin:14px 0 6px"><i style="display:block;height:100%;width:0;background:#128C7E"></i></div>
+        <div id="waMsg" style="display:none;padding:9px;border-radius:8px;font-size:13px;font-weight:700;margin:8px 0"></div>
+        <button class="btn" id="waEnviar" style="background:#128C7E;margin-top:12px">Disparar via WhatsApp</button>
+      </div>
+      <div class="box" style="font-size:12.5px;color:var(--muted)">
+        O disparo cria/encontra cada contato no ManyChat, ajusta o número e aplica a tag acima — que deve ter uma automação com gatilho <b>“tag aplicada”</b> no ManyChat, ligada ao fluxo oficial do WhatsApp. Só leads <b>com telefone</b> entram.
+      </div>
+    </section>
+
     <section class="panel" id="panel-disparo">
       <div class="box">
         <h3 style="margin:0 0 4px">Disparo de e-mail</h3>
@@ -542,6 +573,7 @@ $$("nav.tabs button").forEach(b => b.addEventListener("click", () => {
   if (b.dataset.tab==="romaneio") { const f=$("#romaneioFrame"); if(f && !f.src) f.src="romaneio.html"; }
   if (b.dataset.tab==="email-gen") loadEmailGen();
   if (b.dataset.tab==="disparo") loadDisparo();
+  if (b.dataset.tab==="wa-massa") loadWaMassa();
   if (b.dataset.tab==="impacto") loadImpacto();
   if (b.dataset.tab==="notificacoes") loadNotificacoes();
   aplicarEdicao(b.dataset.tab);
@@ -2348,6 +2380,54 @@ $('#btnDpEnviar') && ($('#btnDpEnviar').onclick=async()=>{
     }
   }catch(e){ dpMsg('Erro de conexão no envio.',false); }
   b.disabled=false;
+});
+
+/* ================= DISPARO WHATSAPP (ManyChat) ================= */
+function waSel(boxId){ return [...document.querySelectorAll('#'+boxId+' input:checked')].map(c=>c.value); }
+async function loadWaMassa(){
+  try{ if(!EMAIL_TAGS.length){ const {data:tg}=await sb.rpc('tags_leads'); EMAIL_TAGS=tg||[]; } }catch(e){}
+  const render=()=> (EMAIL_TAGS||[]).length
+    ? (EMAIL_TAGS||[]).map(t=>`<label class="chk" style="display:block;margin:3px 0;font-size:13px"><input type="checkbox" value="${esc(t.tag)}" style="width:auto;margin-right:6px">${esc(t.tag)} <span class="muted">(${t.n})</span></label>`).join('')
+    : '<span class="muted" style="font-size:13px">Nenhuma tag encontrada.</span>';
+  $('#waInc').innerHTML=render(); $('#waExc').innerHTML=render();
+  $('#waInc').onchange=waContar; $('#waExc').onchange=waContar; $('#waPorLote').oninput=waLotesCalc;
+  waContar();
+}
+async function waBase(){
+  const inc=waSel('waInc'), exc=waSel('waExc');
+  let q=sb.from('leads').select('id',{count:'exact',head:true}).not('telefone_e164','is',null);
+  if(inc.length) q=q.overlaps('tags',inc);
+  if(exc.length) q=q.not('tags','ov',`{${exc.map(t=>'"'+String(t).replace(/"/g,'')+'"').join(',')}}`);
+  const {count}=await q; return count||0;
+}
+function waLotesCalc(){ const total=+($('#waTotal').getAttribute('data-n')||0); const por=Math.max(1,parseInt($('#waPorLote').value,10)||50); $('#waLotes').textContent= total? Math.ceil(total/por).toLocaleString('pt-BR'):'—'; }
+async function waContar(){ $('#waTotal').textContent='...'; try{ const n=await waBase(); $('#waTotal').textContent=n.toLocaleString('pt-BR'); $('#waTotal').setAttribute('data-n',n); waLotesCalc(); }catch(e){ $('#waTotal').textContent='—'; } }
+function waMsg(t,ok){ const e=$('#waMsg'); e.style.display='block'; e.style.background=ok?'#e6f7ee':'#fdecea'; e.style.color=ok?'#1c8a4e':'#c0392b'; e.textContent=t; }
+$('#waRecount') && ($('#waRecount').onclick=waContar);
+$('#waEnviar') && ($('#waEnviar').onclick=async()=>{
+  const tag=($('#waTag').value||'').trim();
+  if(!tag) return waMsg('Informe a tag de disparo do ManyChat.',false);
+  const inc=waSel('waInc'), exc=waSel('waExc');
+  const por=Math.max(1,parseInt($('#waPorLote').value,10)||50);
+  const total=+($('#waTotal').getAttribute('data-n')||0);
+  if(!total) return waMsg('Nenhum lead no segmento selecionado.',false);
+  if(!confirm(`Disparar via WhatsApp para ${total} lead(s), em lotes de ${por}?\nTag: "${tag}". Isso NÃO pode ser desfeito.`)) return;
+  const txt=prompt('Para confirmar, digite: ENVIAR'); if((txt||'').trim().toUpperCase()!=='ENVIAR') return waMsg('Confirmação incorreta — cancelado.',false);
+  const btn=$('#waEnviar'); btn.disabled=true; $('#waProg').style.display='block';
+  let offset=0, ok=0, fail=0;
+  try{
+    while(true){
+      const r=await fetch('/api/wa/disparo-massa',{method:'POST',headers:await authHeader(),body:JSON.stringify({incluir:inc,excluir:exc,tag,offset,limit:por})});
+      const j=await r.json();
+      if(!j.ok){ waMsg('Erro: '+(j.erro||'falhou'),false); break; }
+      ok+=j.enviados||0; fail+=j.falhas||0; offset=j.proximo_offset||offset;
+      const pct=total?Math.min(100,Math.round((ok+fail)/total*100)):100;
+      $('#waProg').querySelector('i').style.width=pct+'%';
+      waMsg(`Enviados ${ok}${fail?(' · '+fail+' falha(s)'):''} de ~${total}...`,true);
+      if(j.acabou){ waMsg(`Concluído! ${ok} enviado(s)${fail?(', '+fail+' falha(s)'):''}.`,true); break; }
+    }
+  }catch(e){ waMsg('Erro de conexão no disparo.',false); }
+  btn.disabled=false;
 });
 
 $("#btnBuscarPosts") && $("#btnBuscarPosts").addEventListener('click',async()=>{

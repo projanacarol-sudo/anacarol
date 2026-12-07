@@ -21,6 +21,7 @@
     files:  '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/>',
     link:   '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/>',
     pulse:  '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+    send:   '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"/>',
     gear:   '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.82 1.17V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>'
   };
 
@@ -36,9 +37,10 @@
       { t: 'Páginas',          h: '/painel#paginas',  i: 'pages' }
     ]},
     { sec: 'Atendimento', itens: [
-      { t: 'Atendimento',   h: '/atendimento',          i: 'chat' },
-      { t: 'Grupos e Redes',h: '/painel#canais',        i: 'share' },
-      { t: 'Notificações',  h: '/painel#notificacoes',  i: 'bell' }
+      { t: 'Atendimento',       h: '/atendimento',          i: 'chat' },
+      { t: 'Disparo WhatsApp',  h: '/painel#wa-massa',      i: 'send' },
+      { t: 'Grupos e Redes',    h: '/painel#canais',        i: 'share' },
+      { t: 'Notificações',      h: '/painel#notificacoes',  i: 'bell' }
     ]},
     { sec: 'Entregas', itens: [
       { t: 'Romaneio', h: '/romaneio', i: 'box' }
