@@ -32,6 +32,7 @@
       { t: 'Leads',            h: '/painel#leads',    i: 'users' },
       { t: 'E-mail / Funil',   h: '/painel#email',    i: 'mail' },
       { t: 'Gerador de E-mail',h: '/painel#email-gen',i: 'spark' },
+      { t: 'Disparo de e-mail',h: '/painel#disparo',  i: 'mail' },
       { t: 'Páginas',          h: '/painel#paginas',  i: 'pages' }
     ]},
     { sec: 'Atendimento', itens: [

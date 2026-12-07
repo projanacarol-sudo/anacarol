@@ -188,6 +188,7 @@
     <button data-tab="paginas">Páginas</button>
     <button data-tab="tarefas">Tarefas</button>
     <button data-tab="email-gen">Gerador de E-mail</button>
+    <button data-tab="disparo">Disparo de e-mail</button>
     <button data-tab="canais">Grupos e Redes</button>
     <button data-tab="colaboradores">Colaboradores</button>
     <button data-tab="romaneio">Romaneio Materiais</button>
@@ -344,6 +345,36 @@
     </section>
 
     <!-- ------- COLABORADORES ------- -->
+    <section class="panel" id="panel-disparo">
+      <div class="box">
+        <h3 style="margin:0 0 4px">Disparo de e-mail</h3>
+        <p class="muted" style="font-size:13px;margin:0 0 14px">Escreva um e-mail em branco (ou cole um HTML pronto) e envie para todos os contatos com opt-in ou para um segmento.</p>
+        <div class="row2">
+          <div>
+            <label style="font-size:12px;font-weight:800;color:var(--muted)">Assunto</label>
+            <input id="dpAssunto" placeholder="Ex.: Você pode ser a voz que uma criança precisa ouvir" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;margin:6px 0 12px">
+            <label style="font-size:12px;font-weight:800;color:var(--muted)">Público (origem ou tag)</label>
+            <select id="dpSeg" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;margin:6px 0 6px"><option value="">Todos com opt-in</option></select>
+            <p class="muted" style="font-size:12.5px;margin:2px 0 12px"><b id="dpCount">—</b> contato(s) receberão.</p>
+            <label style="font-size:12px;font-weight:800;color:var(--muted)">Enviar teste para você</label>
+            <div style="display:flex;gap:8px;margin:6px 0 10px">
+              <input id="dpTeste" type="email" placeholder="seu@email.com" style="flex:1;padding:10px;border:1px solid var(--line);border-radius:9px">
+              <button class="btn ghost" id="btnDpTeste">Teste</button>
+            </div>
+          </div>
+          <div>
+            <label style="font-size:12px;font-weight:800;color:var(--muted)">Conteúdo (HTML)</label>
+            <textarea id="dpHtml" spellcheck="false" style="width:100%;height:220px;padding:10px;border:1px solid var(--line);border-radius:9px;margin:6px 0 6px;font-family:monospace;font-size:12.5px"></textarea>
+            <p class="muted" style="font-size:11.5px;margin:0 0 8px">Dica: use <code>%UNSUB%</code> onde quiser o link de descadastro. Botões: <button class="btn ghost" id="btnDpModelo" style="padding:4px 9px;font-size:12px">Inserir modelo convite</button> <button class="btn ghost" id="btnDpPreview" style="padding:4px 9px;font-size:12px">Pré-visualizar</button></p>
+          </div>
+        </div>
+        <div class="prog" id="dpProg" style="display:none;height:8px;background:#eef2f4;border-radius:9px;overflow:hidden;margin:6px 0"><i style="display:block;height:100%;width:0;background:var(--brand)"></i></div>
+        <div id="dpMsg" style="display:none;padding:9px;border-radius:8px;font-size:13px;font-weight:700;margin:8px 0"></div>
+        <button class="btn" id="btnDpEnviar" style="background:#c0392b">Disparar agora</button>
+      </div>
+      <iframe id="dpPrevFrame" style="display:none;width:100%;height:600px;border:1px solid var(--line);border-radius:12px;margin-top:14px;background:#fff"></iframe>
+    </section>
+
     <section class="panel" id="panel-colaboradores">
       <div class="box">
         <h3>Colaboradores</h3>
@@ -510,6 +541,7 @@ $$("nav.tabs button").forEach(b => b.addEventListener("click", () => {
   if (b.dataset.tab==="colaboradores") { abrirColabs(); resumoColabs(); }
   if (b.dataset.tab==="romaneio") { const f=$("#romaneioFrame"); if(f && !f.src) f.src="romaneio.html"; }
   if (b.dataset.tab==="email-gen") loadEmailGen();
+  if (b.dataset.tab==="disparo") loadDisparo();
   if (b.dataset.tab==="impacto") loadImpacto();
   if (b.dataset.tab==="notificacoes") loadNotificacoes();
   aplicarEdicao(b.dataset.tab);
@@ -2256,6 +2288,67 @@ async function abrirEnvioEmail(postId,d){
     b.disabled=false; setTimeout(loadEmailGen,1200);
   };
 }
+
+/* ================= DISPARO DE E-MAIL (livre) ================= */
+function dpModeloConvite(){
+  return `<div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:0 auto;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #efe1cc">
+  <div style="background:#7a2418;padding:24px;text-align:center;color:#fff">
+    <div style="font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#f0d59a;font-weight:bold">Projeto</div>
+    <div style="font-size:22px;font-weight:bold">Silêncio que Grita</div>
+  </div>
+  <div style="height:4px;background:#e0a53a"></div>
+  <div style="padding:30px 34px;text-align:center">
+    <h1 style="margin:0;font-size:28px;color:#241812">Sua voz pode salvar uma vida</h1>
+    <p style="font-size:16px;line-height:24px;color:#5a4a40">Torne-se um(a) Apoiador(a) do Silêncio que Grita. O primeiro passo é uma capacitação gratuita e online.</p>
+    <a href="https://ead.silencioquegrita.com" style="display:inline-block;margin-top:10px;background:#e0a53a;color:#3a2600;font-weight:bold;text-decoration:none;padding:15px 34px;border-radius:999px">Fazer minha capacitação gratuita →</a>
+    <p style="font-size:12px;color:#8a7a6e;margin-top:22px"><a href="%UNSUB%" style="color:#9a3524">Descadastrar</a></p>
+  </div></div>`;
+}
+async function loadDisparo(){
+  try{ if(!EMAIL_TAGS.length){ const {data:tg}=await sb.rpc('tags_leads'); EMAIL_TAGS=tg||[]; } }catch(e){}
+  try{ if(!EMAIL_ORIGENS.length){ const {data:og}=await sb.rpc('origens_leads'); EMAIL_ORIGENS=og||[]; } }catch(e){}
+  const grpO=(EMAIL_ORIGENS||[]).length?`<optgroup label="Por origem">${(EMAIL_ORIGENS||[]).map(o=>`<option value="origem:${esc(o.id)}">${esc(o.nome||'—')} (${o.n})</option>`).join('')}</optgroup>`:'';
+  const grpT=(EMAIL_TAGS||[]).length?`<optgroup label="Por tag">${(EMAIL_TAGS||[]).map(t=>`<option value="tag:${esc(t.tag)}">${esc(t.tag)} (${t.n})</option>`).join('')}</optgroup>`:'';
+  $('#dpSeg').innerHTML=`<option value="">Todos com opt-in</option>${grpO}${grpT}`;
+  if(!$('#dpHtml').value.trim()) $('#dpHtml').value=dpModeloConvite();
+  dpContar();
+}
+async function dpContar(){ $('#dpCount').textContent='...'; try{ const n=await contarBase(parsePublico($('#dpSeg').value)); $('#dpCount').textContent=(typeof n==='number'?n.toLocaleString('pt-BR'):n); window.__dpBase=n; }catch(e){ $('#dpCount').textContent='—'; } }
+function dpMsg(t,ok){ const e=$('#dpMsg'); e.style.display='block'; e.style.background=ok?'#e6f7ee':'#fdecea'; e.style.color=ok?'#1c8a4e':'#c0392b'; e.textContent=t; }
+document.addEventListener('change',e=>{ if(e.target&&e.target.id==='dpSeg') dpContar(); });
+$('#btnDpModelo') && ($('#btnDpModelo').onclick=()=>{ $('#dpHtml').value=dpModeloConvite(); });
+$('#btnDpPreview') && ($('#btnDpPreview').onclick=()=>{ const f=$('#dpPrevFrame'); f.style.display='block'; f.srcdoc=($('#dpHtml').value||'').replace(/%UNSUB%/g,'#'); f.scrollIntoView({behavior:'smooth'}); });
+$('#btnDpTeste') && ($('#btnDpTeste').onclick=async()=>{
+  const para=($('#dpTeste').value||'').trim(), assunto=($('#dpAssunto').value||'').trim(), html=$('#dpHtml').value;
+  if(!para) return dpMsg('Digite um e-mail para o teste.',false);
+  if(!assunto||!html.trim()) return dpMsg('Preencha assunto e conteúdo.',false);
+  const b=$('#btnDpTeste'); b.disabled=true;
+  try{ const r=await fetch('/api/email/enviar-teste',{method:'POST',headers:await authHeader(),body:JSON.stringify({assunto,html,para})}); const j=await r.json(); dpMsg(j.ok?'Teste enviado! Confira sua caixa.':'Falhou: '+(j.erro||''),!!j.ok); }
+  catch(e){ dpMsg('Erro de conexão.',false); } b.disabled=false;
+});
+$('#btnDpEnviar') && ($('#btnDpEnviar').onclick=async()=>{
+  const assunto=($('#dpAssunto').value||'').trim(), html=$('#dpHtml').value;
+  if(!assunto||!html.trim()) return dpMsg('Preencha assunto e conteúdo.',false);
+  const pub=parsePublico($('#dpSeg').value);
+  const base=window.__dpBase, selTxt=$('#dpSeg').selectedOptions[0]?$('#dpSeg').selectedOptions[0].textContent:'Todos';
+  if(!confirm(`Disparar "${assunto}" para ${typeof base==='number'?base:'?'} contato(s) (${selTxt})?\n\nIsso NÃO pode ser desfeito.`)) return;
+  const txt=prompt('Para confirmar, digite: ENVIAR'); if((txt||'').trim().toUpperCase()!=='ENVIAR') return dpMsg('Confirmação incorreta — cancelado.',false);
+  const b=$('#btnDpEnviar'); b.disabled=true; $('#dpProg').style.display='block';
+  let offset=0,total=0;
+  try{
+    while(true){
+      const r=await fetch('/api/email/enviar-massa',{method:'POST',headers:await authHeader(),body:JSON.stringify({assunto,html,offset,tag:pub.tag||null,origem:pub.origem||null})});
+      const j=await r.json();
+      if(j.erro){ dpMsg('Erro: '+j.erro,false); break; }
+      total+=(j.enviados_no_lote||0); offset=j.proximo_offset||offset;
+      const pct=(typeof base==='number'&&base)?Math.min(100,Math.round(total/base*100)):100;
+      $('#dpProg').querySelector('i').style.width=pct+'%';
+      dpMsg(`Enviados ${total}${typeof base==='number'?(' de '+base):''}...`,true);
+      if(j.acabou){ dpMsg(`Concluído! ${total} e-mail(s) enviado(s).`,true); break; }
+    }
+  }catch(e){ dpMsg('Erro de conexão no envio.',false); }
+  b.disabled=false;
+});
 
 $("#btnBuscarPosts") && $("#btnBuscarPosts").addEventListener('click',async()=>{
   const b=$('#btnBuscarPosts'); b.disabled=true; b.textContent='Buscando...';
