@@ -7,7 +7,22 @@
  *  POST {acao:"excluir",id}
  */
 import { hashSenha, rest, json, cors } from "./_lib.js";
+import { enviarManychat } from "./_manychat.js";
 export function onRequestOptions(){ return new Response(null,{status:204,headers:cors()}); }
+
+// config da automação (tabela, com env de reserva) — sem checar "ativo":
+// aqui é envio MANUAL, então basta ter token.
+async function cfgMc(env){
+  let row=null;
+  try{ const r=await rest(env,"GET","/rest/v1/ead_manychat_cfg?id=eq.1&select=*"); if(r.ok && r.data && r.data[0]) row=r.data[0]; }catch{}
+  return {
+    token:(row&&row.token)||env.MANYCHAT_TOKEN||"",
+    tag:(row&&row.tag)||env.MANYCHAT_TAG||"Aluno EAD SQG",
+    field_id:(row&&row.field_id)||env.MANYCHAT_FIELD_ID||"",
+    campo_telefone:(row&&row.campo_fone)||env.MANYCHAT_CAMPO_FONE||"",
+    flow_ns:(row&&row.flow_ns)||env.MANYCHAT_FLOW||"",
+  };
+}
 
 export async function onRequestGet({ request, env }){
   if(!(await staff(env,request))) return json({ok:false,erro:"nao_autorizado"},401);
@@ -89,6 +104,27 @@ export async function onRequestPost({ request, env }){
     const r=await rest(env,"PATCH","/rest/v1/ead_manychat_cfg?id=eq.1",patch,{ Prefer:"return=minimal" });
     if(!r.ok) return json({ok:false,erro:"falha",detalhe:(r.text||"").slice(0,160)},500);
     return json({ ok:true });
+  }
+
+  // ----- envio manual de alunos pra automação do ManyChat
+  if(b.acao==="mc_enviar"){
+    const ids = Array.isArray(b.ids) ? b.ids.filter(Boolean) : (b.id ? [b.id] : []);
+    if(!ids.length) return json({ok:false,erro:"sem_ids"},400);
+    const cfg = await cfgMc(env);
+    if(!cfg.token) return json({ok:false,erro:"ManyChat sem token — configure a automacao primeiro"},400);
+    const inList = ids.map(encodeURIComponent).join(",");
+    const r = await rest(env,"GET",`/rest/v1/ead_alunos?id=in.(${inList})&select=id,nome,email,whatsapp`);
+    const alunos = (r.data||[]);
+    const detalhe = [];
+    for(const a of alunos){
+      if(!a.whatsapp){ detalhe.push({ id:a.id, ok:false, erro:`${a.nome||a.email}: sem WhatsApp` }); continue; }
+      let rr; try{ rr = await enviarManychat({ nome:a.nome, email:a.email, telefone:a.whatsapp }, cfg); }
+      catch(e){ rr = { ok:false, erro:String(e&&e.message||e) }; }
+      await rest(env,"PATCH",`/rest/v1/ead_alunos?id=eq.${a.id}`,{ manychat:rr, manychat_em:new Date().toISOString() }).catch(()=>{});
+      detalhe.push({ id:a.id, ok:!!rr.ok, erro: rr.ok?undefined:((a.nome||a.email)+': '+(rr.erro||rr.aviso_tag||rr.aviso_fluxo||'falhou')) });
+    }
+    const enviados = detalhe.filter(x=>x.ok).length;
+    return json({ ok:true, total:detalhe.length, enviados, falhas:detalhe.length-enviados, detalhe });
   }
 
   return json({ ok:false, erro:"acao_invalida" },400);

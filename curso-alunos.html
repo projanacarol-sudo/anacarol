@@ -84,8 +84,13 @@ tr:last-child td{border-bottom:none}
   </div>
 
   <input class="busca" type="search" id="busca" placeholder="Buscar por nome, e-mail ou WhatsApp">
-  <table><thead><tr><th>Aluno</th><th>WhatsApp</th><th>Progresso</th><th>Certificado</th><th>Entrou</th><th></th></tr></thead>
-  <tbody id="corpo"><tr><td colspan="6" style="color:var(--cinza)">Carregando…</td></tr></tbody></table>
+  <div id="barraMc" style="display:none;align-items:center;gap:12px;flex-wrap:wrap;background:var(--c-surface,#fff);border:1px solid var(--c-line,rgba(20,32,52,.1));border-radius:12px;padding:10px 14px;margin-bottom:12px;box-shadow:var(--c-shadow-s,0 1px 3px rgba(22,34,60,.08))">
+    <span id="mcSelTxt" style="font-weight:700">0 selecionados</span>
+    <button class="btn" id="btnMc">↗ Enviar para o ManyChat</button>
+    <span class="msg" id="mcEnvioMsg" style="min-height:0"></span>
+  </div>
+  <table><thead><tr><th style="width:34px"><input type="checkbox" id="selAll" style="width:auto"></th><th>Aluno</th><th>WhatsApp</th><th>Progresso</th><th>Certificado</th><th>Entrou</th><th></th></tr></thead>
+  <tbody id="corpo"><tr><td colspan="7" style="color:var(--cinza)">Carregando…</td></tr></tbody></table>
 </div>
 
 <!-- modal editar -->
@@ -159,11 +164,12 @@ function render(){
   const termo=$('#busca').value.toLowerCase().trim();
   const b=$('#corpo'); b.innerHTML='';
   const lista=ALUNOS.filter(a=>!termo||(a.nome||'').toLowerCase().includes(termo)||(a.email||'').toLowerCase().includes(termo)||(a.whatsapp||'').includes(termo));
-  if(!lista.length){ b.innerHTML='<tr><td colspan="6" style="color:var(--cinza)">Nenhum aluno.</td></tr>'; return; }
+  if(!lista.length){ b.innerHTML='<tr><td colspan="7" style="color:var(--cinza)">Nenhum aluno.</td></tr>'; return; }
   lista.forEach(a=>{
     const pct=a.total?Math.round(a.concluidas/a.total*100):0;
     const tr=document.createElement('tr');
-    tr.innerHTML=`<td class="al"><b>${esc(a.nome||'—')}</b><span>${esc(a.email)}</span></td>
+    tr.innerHTML=`<td><input type="checkbox" class="selAluno" data-id="${a.id}" ${SEL.has(a.id)?'checked':''} style="width:auto"></td>
+      <td class="al"><b>${esc(a.nome||'—')}</b><span>${esc(a.email)}</span></td>
       <td>${esc(a.whatsapp||'—')}</td>
       <td><span class="pbar"><i style="width:${pct}%"></i></span>${a.concluidas}/${a.total}</td>
       <td>${a.certificado?`<span class="chip">✓ ${esc(a.certificado)}</span>`:'<span style="color:var(--cinza)">—</span>'}</td>
@@ -175,11 +181,41 @@ function render(){
       </td>`;
     tr.querySelector('[data-a="edit"]').onclick=()=>abrirEdit(a);
     tr.querySelector('[data-a="senha"]').onclick=()=>{ senhaId=a.id; $('#sNova').value=''; $('#sMsg').textContent=''; abrir('mSenha'); };
-    tr.querySelector('[data-a="del"]').onclick=async()=>{ if(!confirm(`Excluir o aluno "${a.nome||a.email}"?`))return; const j=await api('POST',{acao:'excluir',id:a.id}); if(j.ok){ ALUNOS=ALUNOS.filter(x=>x.id!==a.id); render(); } else alert('Erro ao excluir.'); };
+    tr.querySelector('[data-a="del"]').onclick=async()=>{ if(!confirm(`Excluir o aluno "${a.nome||a.email}"?`))return; const j=await api('POST',{acao:'excluir',id:a.id}); if(j.ok){ ALUNOS=ALUNOS.filter(x=>x.id!==a.id); SEL.delete(a.id); render(); } else alert('Erro ao excluir.'); };
+    tr.querySelector('.selAluno').onchange=(e)=>{ e.target.checked?SEL.add(a.id):SEL.delete(a.id); pintarSel(); };
     b.appendChild(tr);
   });
+  pintarSel();
 }
 $('#busca').addEventListener('input',render);
+
+/* ───── seleção + envio pro ManyChat ───── */
+const SEL=new Set();
+function pintarSel(){
+  $('#mcSelTxt').textContent=SEL.size+' selecionado'+(SEL.size===1?'':'s');
+  $('#barraMc').style.display=SEL.size?'flex':'none';
+  const all=$('#selAll'); if(all){ const vis=[...document.querySelectorAll('.selAluno')]; all.checked=vis.length>0&&vis.every(c=>c.checked); }
+}
+$('#selAll').onchange=(e)=>{
+  document.querySelectorAll('.selAluno').forEach(c=>{ c.checked=e.target.checked; const id=c.getAttribute('data-id'); e.target.checked?SEL.add(id):SEL.delete(id); });
+  pintarSel();
+};
+$('#btnMc').onclick=async()=>{
+  const ids=[...SEL]; if(!ids.length) return;
+  const m=$('#mcEnvioMsg'); const btn=$('#btnMc');
+  if(!confirm(`Enviar ${ids.length} aluno(s) para a automação do ManyChat?`)) return;
+  btn.disabled=true; m.className='msg'; m.textContent='Enviando…';
+  try{
+    const j=await api('POST',{acao:'mc_enviar',ids});
+    if(!j.ok){ m.className='msg err'; m.textContent='Erro: '+(j.erro||'falhou'); }
+    else{
+      m.className='msg ok';
+      m.textContent=`✓ ${j.enviados} enviado(s)`+(j.falhas?` · ${j.falhas} falha(s)`:'');
+      if(j.falhas){ const f=(j.detalhe||[]).filter(x=>!x.ok).slice(0,4).map(x=>x.erro).filter(Boolean); if(f.length) m.textContent+=' — '+f.join('; '); }
+    }
+  }catch(e){ m.className='msg err'; m.textContent='Erro: '+(e.message||e); }
+  btn.disabled=false;
+};
 
 $('#btnCriar').onclick=async()=>{
   const nome=$('#nNome').value.trim(),email=$('#nEmail').value.trim(),whatsapp=$('#nWhats').value.trim(),senha=$('#nSenha').value;
