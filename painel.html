@@ -367,9 +367,23 @@
           <div style="font-size:14px;color:var(--ink)">Total: <b id="waTotal">—</b> &nbsp;·&nbsp; Lotes: <b id="waLotes">—</b></div>
           <button class="btn ghost" id="waRecount">↻ Recalcular</button>
         </div>
+        <div id="waLoteBox" style="display:none;margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--bg-soft,#f3f5f9)">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <button class="btn ghost" id="waPrev" title="Lote anterior">◀</button>
+            <div style="font-weight:800;font-size:15px">Lote <span id="waLoteN">1</span> de <span id="waLoteTot">—</span></div>
+            <button class="btn ghost" id="waNext" title="Próximo lote">▶</button>
+            <span class="muted" id="waLoteRange" style="font-size:13px"></span>
+            <span style="flex:1"></span>
+            <button class="btn" id="waDisparaLote" style="background:#128C7E">Disparar este lote</button>
+          </div>
+          <div id="waLoteDone" style="font-size:12.5px;color:var(--muted);margin-top:10px"></div>
+        </div>
         <div class="prog" id="waProg" style="display:none;height:8px;background:#eef2f4;border-radius:9px;overflow:hidden;margin:14px 0 6px"><i style="display:block;height:100%;width:0;background:#128C7E"></i></div>
         <div id="waMsg" style="display:none;padding:9px;border-radius:8px;font-size:13px;font-weight:700;margin:8px 0"></div>
-        <button class="btn" id="waEnviar" style="background:#128C7E;margin-top:12px">Disparar via WhatsApp</button>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap">
+          <button class="btn ghost" id="waEnviar">Disparar todos os lotes em sequência</button>
+          <span class="muted" style="font-size:12px">ou dispare um de cada vez no controle de lotes acima.</span>
+        </div>
       </div>
       <div class="box" style="font-size:12.5px;color:var(--muted)">
         O disparo cria/encontra cada contato no ManyChat, ajusta o número e aplica a tag acima — que deve ter uma automação com gatilho <b>“tag aplicada”</b> no ManyChat, ligada ao fluxo oficial do WhatsApp. Só leads <b>com telefone</b> entram.
@@ -2383,49 +2397,102 @@ $('#btnDpEnviar') && ($('#btnDpEnviar').onclick=async()=>{
 });
 
 /* ================= DISPARO WHATSAPP (ManyChat) ================= */
+const WA = { inc:[], exc:[], por:50, total:0, lotes:0, cursor:1, done:new Set(), key:'' };
 function waSel(boxId){ return [...document.querySelectorAll('#'+boxId+' input:checked')].map(c=>c.value); }
+function waSig(){ return 'wa_disp_'+JSON.stringify([WA.inc.slice().sort(), WA.exc.slice().sort(), WA.por]); }
+function waLoadProg(){ try{ const o=JSON.parse(localStorage.getItem(WA.key)||'{}'); WA.cursor=o.cursor||1; WA.done=new Set(o.done||[]); }catch(e){ WA.cursor=1; WA.done=new Set(); } }
+function waSaveProg(){ try{ localStorage.setItem(WA.key, JSON.stringify({cursor:WA.cursor, done:[...WA.done]})); }catch(e){} }
+
 async function loadWaMassa(){
   try{ if(!EMAIL_TAGS.length){ const {data:tg}=await sb.rpc('tags_leads'); EMAIL_TAGS=tg||[]; } }catch(e){}
   const render=()=> (EMAIL_TAGS||[]).length
     ? (EMAIL_TAGS||[]).map(t=>`<label class="chk" style="display:block;margin:3px 0;font-size:13px"><input type="checkbox" value="${esc(t.tag)}" style="width:auto;margin-right:6px">${esc(t.tag)} <span class="muted">(${t.n})</span></label>`).join('')
     : '<span class="muted" style="font-size:13px">Nenhuma tag encontrada.</span>';
   $('#waInc').innerHTML=render(); $('#waExc').innerHTML=render();
-  $('#waInc').onchange=waContar; $('#waExc').onchange=waContar; $('#waPorLote').oninput=waLotesCalc;
+  $('#waInc').onchange=waContar; $('#waExc').onchange=waContar; $('#waPorLote').oninput=waContar;
   waContar();
 }
 async function waBase(){
-  const inc=waSel('waInc'), exc=waSel('waExc');
   let q=sb.from('leads').select('id',{count:'exact',head:true}).not('telefone_e164','is',null);
-  if(inc.length) q=q.overlaps('tags',inc);
-  if(exc.length) q=q.not('tags','ov',`{${exc.map(t=>'"'+String(t).replace(/"/g,'')+'"').join(',')}}`);
+  if(WA.inc.length) q=q.overlaps('tags',WA.inc);
+  if(WA.exc.length) q=q.not('tags','ov',`{${WA.exc.map(t=>'"'+String(t).replace(/"/g,'')+'"').join(',')}}`);
   const {count}=await q; return count||0;
 }
-function waLotesCalc(){ const total=+($('#waTotal').getAttribute('data-n')||0); const por=Math.max(1,parseInt($('#waPorLote').value,10)||50); $('#waLotes').textContent= total? Math.ceil(total/por).toLocaleString('pt-BR'):'—'; }
-async function waContar(){ $('#waTotal').textContent='...'; try{ const n=await waBase(); $('#waTotal').textContent=n.toLocaleString('pt-BR'); $('#waTotal').setAttribute('data-n',n); waLotesCalc(); }catch(e){ $('#waTotal').textContent='—'; } }
+async function waContar(){
+  WA.inc=waSel('waInc'); WA.exc=waSel('waExc'); WA.por=Math.max(1,parseInt($('#waPorLote').value,10)||50);
+  WA.key=waSig(); waLoadProg();
+  $('#waTotal').textContent='...';
+  try{ WA.total=await waBase(); }catch(e){ WA.total=0; }
+  WA.lotes = WA.total ? Math.ceil(WA.total/WA.por) : 0;
+  if(WA.cursor>WA.lotes) WA.cursor=WA.lotes||1;
+  $('#waTotal').textContent=WA.total.toLocaleString('pt-BR');
+  $('#waLotes').textContent=WA.lotes? WA.lotes.toLocaleString('pt-BR'):'—';
+  $('#waLoteBox').style.display = WA.total ? 'block' : 'none';
+  renderLote();
+}
+function renderLote(){
+  if(!WA.lotes) return;
+  $('#waLoteN').textContent=WA.cursor;
+  $('#waLoteTot').textContent=WA.lotes;
+  const ini=(WA.cursor-1)*WA.por+1, fim=Math.min(WA.cursor*WA.por, WA.total);
+  $('#waLoteRange').textContent=`(leads ${ini.toLocaleString('pt-BR')}–${fim.toLocaleString('pt-BR')})`;
+  const feito=WA.done.has(WA.cursor);
+  const btn=$('#waDisparaLote'); btn.textContent=feito?'Reenviar este lote':'Disparar este lote'; btn.style.opacity=feito?'.75':'1';
+  $('#waPrev').disabled=WA.cursor<=1; $('#waNext').disabled=WA.cursor>=WA.lotes;
+  const dn=[...WA.done].sort((a,b)=>a-b);
+  $('#waLoteDone').innerHTML = (dn.length? `✓ Lotes disparados: <b>${dn.join(', ')}</b> (${dn.length}/${WA.lotes}). ` : 'Nenhum lote disparado ainda. ')
+    + `<a href="#" id="waReset" style="color:#c0392b">Reiniciar contagem</a>`;
+  $('#waReset').onclick=(e)=>{ e.preventDefault(); if(confirm('Reiniciar o controle de lotes deste segmento? (não desfaz envios já feitos no ManyChat)')){ WA.done=new Set(); WA.cursor=1; waSaveProg(); renderLote(); } };
+}
 function waMsg(t,ok){ const e=$('#waMsg'); e.style.display='block'; e.style.background=ok?'#e6f7ee':'#fdecea'; e.style.color=ok?'#1c8a4e':'#c0392b'; e.textContent=t; }
 $('#waRecount') && ($('#waRecount').onclick=waContar);
+$('#waPrev') && ($('#waPrev').onclick=()=>{ if(WA.cursor>1){ WA.cursor--; renderLote(); } });
+$('#waNext') && ($('#waNext').onclick=()=>{ if(WA.cursor<WA.lotes){ WA.cursor++; renderLote(); } });
+
+async function waFireLote(n){
+  const tag=($('#waTag').value||'').trim();
+  const offset=(n-1)*WA.por;
+  const r=await fetch('/api/wa/disparo-massa',{method:'POST',headers:await authHeader(),body:JSON.stringify({incluir:WA.inc,excluir:WA.exc,tag,offset,limit:WA.por})});
+  const j=await r.json();
+  if(j.ok){ WA.done.add(n); waSaveProg(); }
+  return j;
+}
+$('#waDisparaLote') && ($('#waDisparaLote').onclick=async()=>{
+  const tag=($('#waTag').value||'').trim();
+  if(!tag) return waMsg('Informe a tag de disparo do ManyChat.',false);
+  const n=WA.cursor;
+  if(!confirm(`Disparar o LOTE ${n} de ${WA.lotes} (até ${WA.por} leads) com a tag "${tag}"?`)) return;
+  const btn=$('#waDisparaLote'); btn.disabled=true; waMsg(`Disparando lote ${n}…`,true);
+  try{
+    const j=await waFireLote(n);
+    if(!j.ok){ waMsg('Erro no lote '+n+': '+(j.erro||'falhou'),false); }
+    else{
+      waMsg(`Lote ${n}: ${j.enviados} enviado(s)${j.falhas?(' · '+j.falhas+' falha(s)'):''}.`,true);
+      if(WA.cursor<WA.lotes) WA.cursor++;  // avança para o próximo
+      renderLote();
+    }
+  }catch(e){ waMsg('Erro de conexão no disparo.',false); }
+  btn.disabled=false;
+});
 $('#waEnviar') && ($('#waEnviar').onclick=async()=>{
   const tag=($('#waTag').value||'').trim();
   if(!tag) return waMsg('Informe a tag de disparo do ManyChat.',false);
-  const inc=waSel('waInc'), exc=waSel('waExc');
-  const por=Math.max(1,parseInt($('#waPorLote').value,10)||50);
-  const total=+($('#waTotal').getAttribute('data-n')||0);
-  if(!total) return waMsg('Nenhum lead no segmento selecionado.',false);
-  if(!confirm(`Disparar via WhatsApp para ${total} lead(s), em lotes de ${por}?\nTag: "${tag}". Isso NÃO pode ser desfeito.`)) return;
+  if(!WA.total) return waMsg('Nenhum lead no segmento selecionado.',false);
+  if(!confirm(`Disparar TODOS os ${WA.lotes} lotes em sequência (${WA.total} leads), tag "${tag}"? Isso NÃO pode ser desfeito.`)) return;
   const txt=prompt('Para confirmar, digite: ENVIAR'); if((txt||'').trim().toUpperCase()!=='ENVIAR') return waMsg('Confirmação incorreta — cancelado.',false);
   const btn=$('#waEnviar'); btn.disabled=true; $('#waProg').style.display='block';
-  let offset=0, ok=0, fail=0;
+  let ok=0, fail=0;
   try{
-    while(true){
-      const r=await fetch('/api/wa/disparo-massa',{method:'POST',headers:await authHeader(),body:JSON.stringify({incluir:inc,excluir:exc,tag,offset,limit:por})});
-      const j=await r.json();
-      if(!j.ok){ waMsg('Erro: '+(j.erro||'falhou'),false); break; }
-      ok+=j.enviados||0; fail+=j.falhas||0; offset=j.proximo_offset||offset;
-      const pct=total?Math.min(100,Math.round((ok+fail)/total*100)):100;
-      $('#waProg').querySelector('i').style.width=pct+'%';
-      waMsg(`Enviados ${ok}${fail?(' · '+fail+' falha(s)'):''} de ~${total}...`,true);
-      if(j.acabou){ waMsg(`Concluído! ${ok} enviado(s)${fail?(', '+fail+' falha(s)'):''}.`,true); break; }
+    for(let n=1;n<=WA.lotes;n++){
+      WA.cursor=n; renderLote();
+      const j=await waFireLote(n);
+      if(!j.ok){ waMsg('Erro no lote '+n+': '+(j.erro||'falhou'),false); break; }
+      ok+=j.enviados||0; fail+=j.falhas||0;
+      $('#waProg').querySelector('i').style.width=Math.round(n/WA.lotes*100)+'%';
+      waMsg(`Lote ${n}/${WA.lotes} · enviados ${ok}${fail?(' · '+fail+' falha(s)'):''}...`,true);
     }
+    waMsg(`Concluído! ${ok} enviado(s)${fail?(', '+fail+' falha(s)'):''}.`,true);
+    renderLote();
   }catch(e){ waMsg('Erro de conexão no disparo.',false); }
   btn.disabled=false;
 });
