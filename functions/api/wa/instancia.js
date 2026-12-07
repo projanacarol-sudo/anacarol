@@ -36,19 +36,40 @@ export async function onRequestPost({ request, env }) {
       const r = await evo(env, "DELETE", `/instance/logout/${enc(inst)}`);
       return json({ ok: r.ok });
     }
+    if (b.acao === "webhook") {
+      // (re)configura o webhook de uma instância já existente
+      const w = await setWebhook(env, inst, webhookUrl);
+      return json({ ok: w.ok, webhook: webhookUrl, detalhe: w.ok ? undefined : (w.text || "").slice(0, 160) });
+    }
     if (b.acao === "criar") {
-      // cria a instância (Baileys = QR Code) e já configura o webhook
+      // cria a instância (Baileys = QR Code) já configurando o webhook na criação
       const criar = await evo(env, "POST", "/instance/create", {
         instanceName: inst, qrcode: true, integration: "WHATSAPP-BAILEYS",
+        // ligações: o WhatsApp não deixa o sistema atender/ligar; aqui a gente
+        // REJEITA automaticamente e manda um aviso por mensagem.
+        reject_call: true,
+        msgCall: "Este canal do Silêncio que Grita é só por mensagens 💛. Em caso de risco imediato, ligue 190.",
+        groupsIgnore: true,   // ignora mensagens de grupo
+        webhookUrl, webhookByEvents: false, webhookBase64: false,
+        webhookEvents: ["MESSAGES_UPSERT", "CONNECTION_UPDATE"],
       });
-      await evo(env, "POST", `/webhook/set/${enc(inst)}`, {
-        webhook: { enabled: true, url: webhookUrl, webhookByEvents: false, base64: true,
-          events: ["MESSAGES_UPSERT", "CONNECTION_UPDATE"] },
-      });
-      return json({ ok: true, base64: criar.json?.qrcode?.base64 || null, criado: criar.ok, webhook: webhookUrl });
+      // reforça via /webhook/set (cobre versões que ignoram o webhook na criação)
+      await setWebhook(env, inst, webhookUrl);
+      const base64 = criar.json?.qrcode?.base64 || criar.json?.base64 || null;
+      return json({ ok: true, base64, criado: criar.ok, webhook: webhookUrl });
     }
     return json({ ok: false, erro: "acao_invalida" }, 400);
   } catch (e) { return json({ ok: false, erro: String(e).slice(0, 180) }, 502); }
+}
+
+/* Configura o webhook tentando o formato novo (plano, v2) e, se falhar,
+   o formato antigo (aninhado em "webhook"). */
+async function setWebhook(env, inst, url) {
+  const base = { enabled: true, url, webhookByEvents: false, webhookBase64: false,
+    events: ["MESSAGES_UPSERT", "CONNECTION_UPDATE"] };
+  let r = await evo(env, "POST", `/webhook/set/${enc(inst)}`, base);
+  if (!r.ok) r = await evo(env, "POST", `/webhook/set/${enc(inst)}`, { webhook: base });
+  return r;
 }
 
 async function evo(env, method, path, body) {

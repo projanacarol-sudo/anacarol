@@ -14,7 +14,9 @@ export async function onRequestPost({ request, env }) {
 
   let b = {}; try { b = await request.json(); } catch {}
   const texto = (b.texto || "").toString().trim();
-  if (!texto) return json({ ok: false, erro: "texto_vazio" }, 400);
+  const mediaUrl = (b.media_url || "").toString().trim();
+  const mediatype = (b.mediatype || "").toString().trim();   // image/video/document/audio
+  if (!texto && !mediaUrl) return json({ ok: false, erro: "vazio" }, 400);
 
   // resolve conversa + telefone
   let conv = null, fone = (b.telefone || "").toString();
@@ -27,28 +29,39 @@ export async function onRequestPost({ request, env }) {
 
   const instancia = (conv && conv.instancia) || env.EVOLUTION_INSTANCE;
   const numero = fone.replace(/\D/g, "");
+  const H = { apikey: env.EVOLUTION_KEY, "Content-Type": "application/json" };
 
-  // envia pela Evolution
-  let waId = null, erro = null;
+  let waId = null, erro = null, tipoMsg = "texto";
   try {
-    const r = await fetch(`${env.EVOLUTION_URL}/message/sendText/${encodeURIComponent(instancia)}`, {
-      method: "POST",
-      headers: { apikey: env.EVOLUTION_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({ number: numero, text: texto }),
-    });
+    let url, payload;
+    if (mediaUrl && mediatype === "audio") {
+      tipoMsg = "audio";
+      url = `${env.EVOLUTION_URL}/message/sendWhatsAppAudio/${encodeURIComponent(instancia)}`;
+      payload = { number: numero, audio: mediaUrl };
+    } else if (mediaUrl) {
+      tipoMsg = (mediatype === "image" || mediatype === "video") ? mediatype : "document";
+      url = `${env.EVOLUTION_URL}/message/sendMedia/${encodeURIComponent(instancia)}`;
+      payload = { number: numero, mediatype: tipoMsg, media: mediaUrl,
+        mimetype: b.mimetype || undefined, fileName: b.fileName || undefined, caption: texto || undefined };
+    } else {
+      url = `${env.EVOLUTION_URL}/message/sendText/${encodeURIComponent(instancia)}`;
+      payload = { number: numero, text: texto };
+    }
+    const r = await fetch(url, { method: "POST", headers: H, body: JSON.stringify(payload) });
     const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch {}
     if (!r.ok) erro = `evolution ${r.status}: ${t.slice(0, 160)}`;
     waId = j?.key?.id || null;
   } catch (e) { erro = String(e).slice(0, 160); }
 
-  // registra na conversa (mesmo se deu erro, para o atendente ver)
+  const resumo = mediaUrl ? (texto || "[" + tipoMsg + "]") : texto;
   if (conv) {
     await rest(env, "POST", "/rest/v1/wa_mensagens", {
-      conversa_id: conv.id, wa_message_id: waId, direcao: "out", tipo: "texto",
-      texto, origem: "atendente", atendente_id: who.id || null, status: erro ? "erro" : "ok",
+      conversa_id: conv.id, wa_message_id: waId, direcao: "out", tipo: tipoMsg,
+      texto: texto || null, media_url: mediaUrl || null,
+      origem: "atendente", atendente_id: who.id || null, status: erro ? "erro" : "ok",
     }, { Prefer: "return=minimal" });
     await rest(env, "PATCH", `/rest/v1/wa_conversas?id=eq.${conv.id}`, {
-      ultimo_texto: texto, ultimo_em: new Date().toISOString(),
+      ultimo_texto: resumo, ultimo_em: new Date().toISOString(),
       status: "em_atendimento", nao_lidas: 0,
     }, { Prefer: "return=minimal" });
   }

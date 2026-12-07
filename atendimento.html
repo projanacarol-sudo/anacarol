@@ -81,6 +81,7 @@ body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink)
 </style>
 <link rel="stylesheet" href="/assets/crm-ui.css">
 <script src="/assets/crm-shell.js" defer></script>
+<script src="/assets/crm-acl.js"></script>
 </head>
 <body>
 
@@ -126,6 +127,8 @@ body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink)
     </div>
     <div class="msgs" id="msgs"><div class="vazio">Selecione uma conversa para começar</div></div>
     <div class="barra" id="barra" style="display:none">
+      <input type="file" id="arq" hidden>
+      <button class="btn g" id="btnAnexo" title="Anexar foto, vídeo, áudio ou arquivo" style="border-radius:50%;width:46px;height:46px;justify-content:center;padding:0;font-size:18px">📎</button>
       <input type="text" id="campo" placeholder="Digite uma mensagem">
       <button class="btn" id="btnEnviar" title="Enviar">➤</button>
     </div>
@@ -218,6 +221,8 @@ $('#senha').addEventListener('keydown',e=>{if(e.key==='Enter')entrar();});
 $('#btnSair').addEventListener('click',async()=>{ if(sb) await sb.auth.signOut(); location.reload(); });
 
 async function abrir(){
+  // controle de acesso: só entra quem tem permissão "Atendimento (WhatsApp)"
+  if(window.crmAcessoPagina && !(await crmAcessoPagina(sb,'pg_atendimento'))){ crmBloquear('Você não tem acesso ao Atendimento. Peça ao administrador para liberar em Colaboradores → Acessos.'); return; }
   $('#login').style.display='none'; $('#app').style.display='grid';
   const {data:{session}}=await sb.auth.getSession(); token=session?.access_token;
   await identificar(); await carregarDepts(); await carregarColabs(); await carregarConversas(); ligarRealtime(); checarConexao();
@@ -313,7 +318,42 @@ $('#tOk').onclick=async()=>{
 };
 
 function renderMsgs(ms){ const box=$('#msgs'); box.innerHTML=''; if(!ms.length){ box.innerHTML='<div class="vazio">Sem mensagens ainda</div>'; return; } ms.forEach(m=>box.appendChild(bolha(m))); box.scrollTop=box.scrollHeight; }
-function bolha(m){ const d=document.createElement('div'); d.className='bolha '+(m.direcao==='out'?'out':'in')+(m.status==='erro'?' err':''); const corpo=m.texto?esc(m.texto):`<i>[${esc(m.tipo)}]</i>`; d.innerHTML=`${corpo}<span class="meta">${hora(m.criado_em)}${m.direcao==='out'?(m.status==='erro'?' · falhou':' ✓'):''}</span>`; return d; }
+function bolha(m){
+  const d=document.createElement('div'); d.className='bolha '+(m.direcao==='out'?'out':'in')+(m.status==='erro'?' err':'');
+  let corpo='';
+  if(m.media_url){
+    const u=esc(m.media_url);
+    if(m.tipo==='image') corpo=`<img src="${u}" style="max-width:220px;border-radius:8px;display:block" loading="lazy">`+(m.texto?`<div style="margin-top:4px">${esc(m.texto)}</div>`:'');
+    else if(m.tipo==='video') corpo=`<video src="${u}" controls style="max-width:240px;border-radius:8px;display:block"></video>`+(m.texto?`<div style="margin-top:4px">${esc(m.texto)}</div>`:'');
+    else if(m.tipo==='audio') corpo=`<audio src="${u}" controls style="max-width:220px"></audio>`;
+    else corpo=`<a href="${u}" target="_blank" style="color:inherit;text-decoration:underline">📄 ${esc(m.texto||'arquivo')}</a>`;
+  } else {
+    corpo = m.texto ? esc(m.texto) : `<i>[${esc(m.tipo)}]</i>`;
+  }
+  d.innerHTML=`${corpo}<span class="meta">${hora(m.criado_em)}${m.direcao==='out'?(m.status==='erro'?' · falhou':' ✓'):''}</span>`;
+  return d;
+}
+async function enviarArquivo(f){
+  if(!f||!ABERTA) return;
+  const mt=f.type.startsWith('image/')?'image':f.type.startsWith('video/')?'video':f.type.startsWith('audio/')?'audio':'document';
+  if(ABERTA.atendente_id!==MEU_ID && MEU_ID){ await upd(ABERTA,{atendente_id:MEU_ID,status:'em_atendimento',assumido_em:new Date().toISOString()}); renderAcoes(); renderConversas(); }
+  $('#btnAnexo').disabled=true;
+  try{
+    const ext=(f.name.split('.').pop()||'bin').toLowerCase();
+    const caminho=`${ABERTA.id}/${Date.now()}-${Math.random().toString(36).slice(2,7)}.${ext}`;
+    const up=await sb.storage.from('wa-media').upload(caminho,f,{contentType:f.type||undefined,upsert:false});
+    if(up.error) throw up.error;
+    const url=sb.storage.from('wa-media').getPublicUrl(caminho).data.publicUrl;
+    const caption=$('#campo').value.trim();
+    const r=await fetch('/api/wa/enviar',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({conversa_id:ABERTA.id,media_url:url,mediatype:mt,mimetype:f.type,fileName:f.name,texto:caption})});
+    const j=await r.json(); if(!j.ok) alert('Falhou: '+(j.erro||''));
+    $('#campo').value='';
+    const {data}=await sb.from('wa_mensagens').select('*').eq('conversa_id',ABERTA.id).order('criado_em'); renderMsgs(data||[]);
+  }catch(e){ alert('Erro ao enviar arquivo: '+(e.message||e)); }
+  $('#btnAnexo').disabled=false;
+}
+$('#btnAnexo').onclick=()=>$('#arq').click();
+$('#arq').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) enviarArquivo(f); };
 
 async function enviar(){
   const txt=$('#campo').value.trim(); if(!txt||!ABERTA) return;

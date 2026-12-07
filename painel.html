@@ -553,7 +553,12 @@ async function boot(){
 
 /* ============ CONTROLE DE ACESSO (ACL) ============ */
 let MY_ACL = null; // null = admin / acesso total
-function aclScreens(){ return $$("nav.tabs button").map(b=>({key:b.dataset.tab, nome:b.textContent.trim()})); }
+function aclScreens(){
+  const tabs=$$("nav.tabs button").map(b=>({key:b.dataset.tab, nome:b.textContent.trim()}));
+  // páginas externas (fora do painel) que também têm controle de acesso
+  const paginas=[{key:'pg_atendimento', nome:'Atendimento (WhatsApp)'}];
+  return tabs.concat(paginas);
+}
 async function loadMyAcl(){
   MY_ACL=null;
   try{
