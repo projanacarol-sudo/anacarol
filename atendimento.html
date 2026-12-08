@@ -50,7 +50,8 @@ body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink)
 .chat .cab .sp{flex:1}
 .acbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .msgs{flex:1;overflow-y:auto;padding:16px 8%;display:flex;flex-direction:column;gap:7px}
-.bolha{max-width:72%;padding:8px 11px;border-radius:9px;font-size:14px;line-height:1.4;box-shadow:0 1px 1px rgba(0,0,0,.08);word-wrap:break-word}
+.bolha{max-width:72%;padding:8px 11px;border-radius:9px;font-size:14px;line-height:1.4;box-shadow:0 1px 1px rgba(0,0,0,.08);word-wrap:break-word;white-space:pre-wrap}
+.bolha b{font-weight:700} .bolha .meta{white-space:normal}
 .bolha.in{background:#fff;align-self:flex-start;border-top-left-radius:2px}
 .bolha.out{background:var(--enviei);align-self:flex-end;border-top-right-radius:2px}
 .bolha .meta{display:block;font-size:10px;color:#8a949b;text-align:right;margin-top:3px}
@@ -162,7 +163,7 @@ body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink)
   </div>
 </div>
 
-<div id="quadro" style="display:none;position:fixed;inset:0;top:52px;background:#eef1f6;z-index:45;overflow:auto;padding:14px">
+<div id="quadro" style="display:none;position:fixed;inset:0;background:#eef1f6;z-index:1200;overflow:auto;padding:14px">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
     <div style="font-weight:800;font-size:16px">Quadro por departamento</div>
     <div style="display:flex;gap:8px"><input id="qBusca" type="search" placeholder="Buscar nome/número" style="padding:8px 10px;border:1px solid var(--linha);border-radius:9px"><button class="btn g" id="qFechar">Fechar</button></div>
@@ -234,6 +235,7 @@ let MEU_ID=null, MEU_NOME='', TAB='fila';
 let WA_IMGMSG='Removemos a imagem que você enviou por estar fora da nossa política de proteção. Por favor, não compartilhe esse tipo de conteúdo. 💛';
 
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function fmtWa(t){ let s=esc(t||''); s=s.replace(/\*([^*\n]+)\*/g,'<b>$1</b>').replace(/_([^_\n]+)_/g,'<i>$1</i>').replace(/~([^~\n]+)~/g,'<s>$1</s>'); return s; }
 const hora=t=>{ if(!t)return''; const d=new Date(t); const h=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); const hoje=new Date().toDateString()===d.toDateString(); return hoje?h:d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}); };
 const ini=n=>{ n=(n||'?').trim(); return (n[0]||'?').toUpperCase(); };
 
@@ -366,12 +368,12 @@ function bolha(m){
   const ehMidia = (m.tipo==='imagem'||m.tipo==='image'||m.tipo==='video'||m.tipo==='figurinha');
   if(m.media_url){
     const u=esc(m.media_url);
-    if(m.tipo==='image'||m.tipo==='imagem') corpo=`<img src="${u}" style="max-width:220px;border-radius:8px;display:block" loading="lazy">`+(m.texto?`<div style="margin-top:4px">${esc(m.texto)}</div>`:'');
-    else if(m.tipo==='video') corpo=`<video src="${u}" controls style="max-width:240px;border-radius:8px;display:block"></video>`+(m.texto?`<div style="margin-top:4px">${esc(m.texto)}</div>`:'');
+    if(m.tipo==='image'||m.tipo==='imagem') corpo=`<img src="${u}" style="max-width:220px;border-radius:8px;display:block" loading="lazy">`+(m.texto?`<div style="margin-top:4px">${fmtWa(m.texto)}</div>`:'');
+    else if(m.tipo==='video') corpo=`<video src="${u}" controls style="max-width:240px;border-radius:8px;display:block"></video>`+(m.texto?`<div style="margin-top:4px">${fmtWa(m.texto)}</div>`:'');
     else if(m.tipo==='audio') corpo=`<audio src="${u}" controls style="max-width:220px"></audio>`;
     else corpo=`<a href="${u}" target="_blank" style="color:inherit;text-decoration:underline">📄 ${esc(m.texto||'arquivo')}</a>`;
   } else {
-    corpo = m.texto ? esc(m.texto) : `<i>[${esc(m.tipo)}]</i>`;
+    corpo = m.texto ? fmtWa(m.texto) : `<i>[${esc(m.tipo)}]</i>`;
   }
   // imagem/vídeo RECEBIDO: ação do atendente para marcar como imprópria
   let acao='';
@@ -569,11 +571,11 @@ function pintarQuadro(){
       return c.departamento_id===col.id;
     });
     const cards=itens.map(c=>{ const at=COLABS[c.atendente_id]; const ag=c.ultimo_direcao==='in'&&c.status!=='resolvido';
-      return `<div class="qcard" data-id="${c.id}" style="background:#fff;border:1px solid var(--linha);border-left:3px solid ${col.cor};border-radius:10px;padding:9px 10px;margin-bottom:8px;cursor:pointer">
-        <div style="font-weight:700;font-size:13px">${esc(c.nome||c.telefone_e164)} ${ag?'<span style="color:#c0392b">●</span>':''}</div>
-        <div style="font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.ultimo_texto||'')}</div>
-        ${at?`<div style="font-size:10.5px;color:var(--azul);margin-top:2px">👤 ${esc(at.nome)}</div>`:''}</div>`; }).join('')||'<div style="font-size:12px;color:#9aa4ad;padding:6px">—</div>';
-    return `<div style="flex:0 0 240px;background:#e9edf3;border-radius:12px;padding:10px"><div style="font-weight:800;font-size:12.5px;margin-bottom:8px;display:flex;justify-content:space-between"><span>${esc(col.nome)}</span><span style="color:var(--mut)">${itens.length}</span></div>${cards}</div>`;
+      return `<div class="qcard" data-id="${c.id}" style="background:#fff;border:1px solid var(--linha);border-left:3px solid ${col.cor};border-radius:10px;padding:9px 10px;margin-bottom:8px;cursor:pointer;overflow:hidden">
+        <div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.nome||c.telefone_e164)} ${ag?'<span style="color:#c0392b">●</span>':''}</div>
+        <div style="font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:216px">${esc(c.ultimo_texto||'')}</div>
+        ${at?`<div style="font-size:10.5px;color:var(--azul);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">👤 ${esc(at.nome)}</div>`:''}</div>`; }).join('')||'<div style="font-size:12px;color:#9aa4ad;padding:6px">—</div>';
+    return `<div style="flex:0 0 240px;width:240px;min-width:0;background:#e9edf3;border-radius:12px;padding:10px"><div style="font-weight:800;font-size:12.5px;margin-bottom:8px;display:flex;justify-content:space-between"><span>${esc(col.nome)}</span><span style="color:var(--mut)">${itens.length}</span></div>${cards}</div>`;
   }).join('');
   $('#qCols').querySelectorAll('.qcard').forEach(el=>el.onclick=()=>{ const c=CONVS.find(x=>x.id===el.dataset.id); if(c){ $('#quadro').style.display='none'; abrirConversa(c); } });
 }
