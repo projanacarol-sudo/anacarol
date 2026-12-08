@@ -348,18 +348,29 @@
 
     <!-- ------- COLABORADORES ------- -->
     <section class="panel" id="panel-forms">
-      <div class="box">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-          <h3 style="margin:0">Formulário · Google <span class="muted" id="formsCount" style="font-size:13px;font-weight:400"></span></h3>
-          <div style="display:flex;gap:8px;align-items:center">
-            <input id="formsBusca" type="search" placeholder="Buscar nome, e-mail, WhatsApp" style="padding:9px 10px;border:1px solid var(--line);border-radius:9px;min-width:220px">
-            <button class="btn ghost" id="formsReload">↻</button>
+      <div id="formsLista">
+        <div class="box">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <h3 style="margin:0">Formulários</h3>
+            <button class="btn" id="formNovo">+ Novo formulário</button>
           </div>
+          <p class="muted" style="font-size:12.5px;margin:6px 0 0">Crie formulários com link próprio do CRM. As respostas (daqui e do Google) aparecem em cada card.</p>
+          <div id="formsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:14px"></div>
         </div>
-        <p class="muted" style="font-size:12.5px;margin:6px 0 0">Respostas recebidas do Google Forms (via Apps Script). Clique em “Ver respostas” para o questionário completo.</p>
-        <div style="overflow:auto;margin-top:12px">
-          <table id="formsTab"><thead><tr><th>Data</th><th>Nome</th><th>E-mail</th><th>WhatsApp</th><th></th></tr></thead>
-          <tbody id="formsCorpo"><tr><td colspan="5" class="muted">Carregando…</td></tr></tbody></table>
+      </div>
+      <div id="formsRespostas" style="display:none">
+        <div class="box">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <h3 style="margin:0;display:flex;align-items:center;gap:8px"><button class="btn ghost" id="formsVoltar">← Formulários</button><span id="formsTituloResp"></span> <span class="muted" id="formsCount" style="font-size:13px;font-weight:400"></span></h3>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input id="formsBusca" type="search" placeholder="Buscar nome, e-mail, WhatsApp" style="padding:9px 10px;border:1px solid var(--line);border-radius:9px;min-width:200px">
+              <button class="btn ghost" id="formsReload">↻</button>
+            </div>
+          </div>
+          <div style="overflow:auto;margin-top:12px">
+            <table id="formsTab"><thead><tr><th>Data</th><th>Nome</th><th>E-mail</th><th>WhatsApp</th><th></th></tr></thead>
+            <tbody id="formsCorpo"><tr><td colspan="5" class="muted">Carregando…</td></tr></tbody></table>
+          </div>
         </div>
       </div>
     </section>
@@ -2420,13 +2431,53 @@ $('#btnDpEnviar') && ($('#btnDpEnviar').onclick=async()=>{
   b.disabled=false;
 });
 
-/* ================= FORMULÁRIOS (Google Forms) ================= */
-let FORMS_DATA=[];
+/* ================= FORMULÁRIOS (nativos + Google) ================= */
+let FORMS_LIST=[], FORMS_DATA=[], FORM_SLUG=null;
+function slugify(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||('form-'+Date.now()); }
+
 async function loadForms(){
+  $('#formsLista').style.display='block'; $('#formsRespostas').style.display='none';
+  const grid=$('#formsGrid'); grid.innerHTML='<div class="muted" style="padding:10px">Carregando…</div>';
+  try{
+    const {data}=await sb.from('forms').select('*').order('externo').order('criado_em',{ascending:false});
+    FORMS_LIST=data||[];
+    await Promise.all(FORMS_LIST.map(async f=>{ try{ const {count}=await sb.from('form_respostas').select('id',{count:'exact',head:true}).eq('form',f.slug); f._n=count||0; }catch(e){ f._n=0; } }));
+    renderFormsGrid();
+  }catch(e){ grid.innerHTML='<div class="muted" style="padding:10px;color:#c0392b">Erro: '+esc(e.message||e)+'</div>'; }
+}
+function renderFormsGrid(){
+  const grid=$('#formsGrid');
+  if(!FORMS_LIST.length){ grid.innerHTML='<div class="muted" style="padding:10px">Nenhum formulário. Crie o primeiro.</div>'; return; }
+  const origem=location.origin;
+  grid.innerHTML=FORMS_LIST.map(f=>{
+    const cor=f.cor||'#4f7cff'; const link=origem+'/f/'+f.slug;
+    return `<div class="box" style="border-left:5px solid ${cor};padding:14px;margin:0">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+        <div style="font-weight:800;font-size:15px">${esc(f.titulo)}</div>
+        ${f.externo?'<span class="pill" style="background:rgba(23,166,115,.15);color:#17a673;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px">Google</span>':(f.ativo?'':'<span class="pill" style="background:#eee;color:#888;font-size:10px;padding:2px 8px;border-radius:999px">inativo</span>')}
+      </div>
+      <div style="display:flex;align-items:baseline;gap:6px;margin-top:10px"><span style="font-size:24px;font-weight:800">${f._n||0}</span><span class="muted" style="font-size:12px">respostas</span></div>
+      ${f.externo?'':`<div style="margin-top:8px"><input readonly value="${esc(link)}" style="width:100%;font-size:11.5px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:#f7f9fb" onclick="this.select()"></div>`}
+      <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
+        <button class="btn ghost" data-ver="${esc(f.slug)}" style="padding:6px 10px;font-size:12px">Ver respostas</button>
+        ${f.externo?'':`<button class="btn ghost" data-abrir="${esc(f.slug)}" style="padding:6px 10px;font-size:12px">Abrir link</button>`}
+        ${f.externo?'':`<button class="btn ghost" data-edit="${esc(f.id)}" style="padding:6px 10px;font-size:12px">Editar</button>`}
+      </div></div>`;
+  }).join('');
+  grid.querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>verRespostasForm(b.dataset.ver));
+  grid.querySelectorAll('[data-abrir]').forEach(b=>b.onclick=()=>window.open(location.origin+'/f/'+b.dataset.abrir,'_blank'));
+  grid.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editarForm(FORMS_LIST.find(x=>x.id===b.dataset.edit)));
+}
+$('#formNovo') && ($('#formNovo').onclick=()=>editarForm(null));
+$('#formsVoltar') && ($('#formsVoltar').onclick=loadForms);
+
+async function verRespostasForm(slug){
+  FORM_SLUG=slug; const f=FORMS_LIST.find(x=>x.slug===slug);
+  $('#formsLista').style.display='none'; $('#formsRespostas').style.display='block';
+  $('#formsTituloResp').textContent=f?f.titulo:slug;
   $('#formsCorpo').innerHTML='<tr><td colspan="5" class="muted">Carregando…</td></tr>';
   try{
-    const {data,error}=await sb.from('form_respostas').select('*').order('criado_em',{ascending:false}).limit(1000);
-    if(error) throw error;
+    const {data}=await sb.from('form_respostas').select('*').eq('form',slug).order('criado_em',{ascending:false}).limit(2000);
     FORMS_DATA=data||[]; renderForms();
   }catch(e){ $('#formsCorpo').innerHTML='<tr><td colspan="5" class="muted">Erro: '+esc(e.message||e)+'</td></tr>'; }
 }
@@ -2437,11 +2488,10 @@ function renderForms(){
   const b=$('#formsCorpo');
   if(!lista.length){ b.innerHTML='<tr><td colspan="5" class="muted">Nenhuma resposta ainda.</td></tr>'; return; }
   b.innerHTML='';
-  lista.forEach((r,i)=>{
+  lista.forEach(r=>{
     const dt=r.respondido_em||r.criado_em; const data=dt?new Date(dt).toLocaleString('pt-BR'):'';
     const tr=document.createElement('tr');
-    tr.innerHTML=`<td style="white-space:nowrap">${data}</td><td>${esc(r.nome||'—')}</td><td>${esc(r.email||'—')}</td><td>${esc(r.whatsapp||'—')}</td>
-      <td style="text-align:right"><button class="btn ghost" data-i="${i}">Ver respostas</button></td>`;
+    tr.innerHTML=`<td style="white-space:nowrap">${data}</td><td>${esc(r.nome||'—')}</td><td>${esc(r.email||'—')}</td><td>${esc(r.whatsapp||'—')}</td><td style="text-align:right"><button class="btn ghost">Ver respostas</button></td>`;
     tr.querySelector('button').onclick=()=>verResposta(r);
     b.appendChild(tr);
   });
@@ -2458,7 +2508,68 @@ function verResposta(r){
   const close=()=>$('#modalRoot').innerHTML=''; $('#fClose').onclick=close; $('#ovf').onclick=e=>{if(e.target.id==='ovf')close();};
 }
 $('#formsBusca') && ($('#formsBusca').oninput=renderForms);
-$('#formsReload') && ($('#formsReload').onclick=loadForms);
+$('#formsReload') && ($('#formsReload').onclick=()=>FORM_SLUG&&verRespostasForm(FORM_SLUG));
+
+/* ---- construtor de formulário ---- */
+let FB_CAMPOS=[];
+function editarForm(f){
+  const novo=!f;
+  FB_CAMPOS = novo ? [{label:'Nome',tipo:'texto',obrigatorio:true},{label:'WhatsApp',tipo:'telefone',obrigatorio:true}] : JSON.parse(JSON.stringify(f.campos||[]));
+  $('#modalRoot').innerHTML=`<div class="overlay" id="ovb"><div class="modal" style="max-width:600px;max-height:90vh;overflow:auto">
+    <h3>${novo?'Novo formulário':'Editar formulário'}</h3>
+    <label style="font-size:11px;font-weight:800;color:var(--muted)">Título</label>
+    <input id="fbTitulo" value="${esc(novo?'':f.titulo)}" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;margin:4px 0 8px">
+    <label style="font-size:11px;font-weight:800;color:var(--muted)">Descrição (opcional)</label>
+    <textarea id="fbDesc" rows="2" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;margin:4px 0 8px">${esc(novo?'':(f.descricao||''))}</textarea>
+    <div style="display:flex;gap:12px;align-items:center;margin-bottom:8px">
+      <label style="font-size:12px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="fbAtivo" ${novo||f.ativo?'checked':''} style="width:auto"> Ativo</label>
+      <label style="font-size:12px;display:flex;gap:6px;align-items:center">Cor <input type="color" id="fbCor" value="${novo?'#4f7cff':(f.cor||'#4f7cff')}" style="width:40px;height:28px;padding:0;border:1px solid var(--line);border-radius:6px"></label>
+    </div>
+    <div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:4px">CAMPOS</div>
+    <div id="fbCampos"></div>
+    <button class="btn ghost" id="fbAddCampo" style="margin-top:6px">+ Campo</button>
+    <div class="actions" style="margin-top:14px"><button class="btn" id="fbSalvar">${novo?'Criar formulário':'Salvar'}</button><button class="btn ghost" id="fbFechar">Cancelar</button><span id="fbMsg" style="font-size:12px;align-self:center"></span></div>
+  </div></div>`;
+  const close=()=>$('#modalRoot').innerHTML=''; $('#fbFechar').onclick=close; $('#ovb').onclick=e=>{if(e.target.id==='ovb')close();};
+  function pintar(){
+    $('#fbCampos').innerHTML=FB_CAMPOS.map((c,i)=>`<div style="border:1px solid var(--line);border-radius:9px;padding:8px;margin-bottom:6px" data-ci="${i}">
+      <div style="display:flex;gap:6px;align-items:center">
+        <input data-k="label" value="${esc(c.label||'')}" placeholder="Pergunta" style="flex:1;padding:6px 8px;border:1px solid var(--line);border-radius:7px;font-size:13px">
+        <select data-k="tipo" style="padding:6px;border:1px solid var(--line);border-radius:7px;font-size:12px">
+          ${['texto','email','telefone','textarea','select','radio'].map(t=>`<option value="${t}" ${c.tipo===t?'selected':''}>${t}</option>`).join('')}
+        </select>
+        <label style="font-size:11px;display:flex;gap:4px;align-items:center"><input type="checkbox" data-k="obrigatorio" ${c.obrigatorio?'checked':''} style="width:auto">obrig.</label>
+        <button class="btn ghost" data-del="${i}" style="padding:4px 8px">✕</button>
+      </div>
+      <input data-k="opcoes" value="${esc((c.opcoes||[]).join(', '))}" placeholder="Opções separadas por vírgula" style="width:100%;margin-top:5px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;font-size:12px;display:${(c.tipo==='select'||c.tipo==='radio')?'block':'none'}">
+    </div>`).join('');
+    $('#fbCampos').querySelectorAll('[data-ci]').forEach(box=>{
+      const i=+box.dataset.ci;
+      box.querySelector('[data-k="tipo"]').onchange=e=>{ FB_CAMPOS[i].tipo=e.target.value; coletar(); pintar(); };
+      box.querySelector('[data-del]').onclick=()=>{ coletar(); FB_CAMPOS.splice(i,1); pintar(); };
+    });
+  }
+  function coletar(){
+    $('#fbCampos').querySelectorAll('[data-ci]').forEach(box=>{
+      const i=+box.dataset.ci; const g=k=>box.querySelector(`[data-k="${k}"]`);
+      FB_CAMPOS[i]={ label:g('label').value.trim(), tipo:g('tipo').value, obrigatorio:g('obrigatorio').checked,
+        opcoes:(g('opcoes').value||'').split(',').map(s=>s.trim()).filter(Boolean) };
+    });
+  }
+  pintar();
+  $('#fbAddCampo').onclick=()=>{ coletar(); FB_CAMPOS.push({label:'',tipo:'texto',obrigatorio:false}); pintar(); };
+  $('#fbSalvar').onclick=async()=>{
+    coletar(); const m=$('#fbMsg');
+    const titulo=$('#fbTitulo').value.trim(); if(!titulo){ m.textContent='Dê um título.'; m.style.color='#c0392b'; return; }
+    const campos=FB_CAMPOS.filter(c=>c.label);
+    const payload={ titulo, descricao:$('#fbDesc').value.trim()||null, campos, cor:$('#fbCor').value, ativo:$('#fbAtivo').checked };
+    try{
+      if(novo){ payload.slug=slugify(titulo)+'-'+Math.random().toString(36).slice(2,5); const {error}=await sb.from('forms').insert(payload); if(error)throw error; }
+      else{ const {error}=await sb.from('forms').update(payload).eq('id',f.id); if(error)throw error; }
+      close(); loadForms();
+    }catch(e){ m.textContent='Erro: '+(e.message||e); m.style.color='#c0392b'; }
+  };
+}
 
 /* ================= DISPARO WHATSAPP (ManyChat) ================= */
 const WA = { inc:[], exc:[], por:50, total:0, lotes:0, cursor:1, done:new Set(), key:'' };

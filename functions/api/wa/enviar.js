@@ -62,7 +62,7 @@ export async function onRequestPost({ request, env }) {
     }, { Prefer: "return=minimal" });
     await rest(env, "PATCH", `/rest/v1/wa_conversas?id=eq.${conv.id}`, {
       ultimo_texto: resumo, ultimo_em: new Date().toISOString(),
-      status: "em_atendimento", nao_lidas: 0,
+      status: "em_atendimento", nao_lidas: 0, ultimo_direcao: "out",
     }, { Prefer: "return=minimal" });
   }
 

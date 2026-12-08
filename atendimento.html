@@ -44,7 +44,7 @@ body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink)
 .vaziolist{padding:24px 16px;color:#9aa4ad;font-size:13px;text-align:center}
 
 /* chat */
-.chat{display:flex;flex-direction:column;background:#efe9df;overflow:hidden;min-width:0}
+.chat{display:flex;flex-direction:column;background:#efe9df;overflow:hidden;min-width:0;position:relative}
 .chat .cab{background:#f6f5f2;border-bottom:1px solid var(--linha);padding:8px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .chat .cab .nome{font-weight:800} .chat .cab .fone{font-size:12px;color:var(--mut)}
 .chat .cab .sp{flex:1}
@@ -100,6 +100,8 @@ body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink)
     <h1>💬 Atendimento</h1>
     <select id="fDep"><option value="">Todos os departamentos</option></select>
     <span class="sp"></span>
+    <button class="btn g sm" id="btnQuadro">📋 Quadro</button>
+    <button class="btn g sm" id="btnSom" title="Ligar/desligar aviso sonoro">🔔</button>
     <span id="conexao" style="font-size:12px"><span class="dot" id="dot"></span><span id="estado">—</span></span>
     <button class="btn g sm" id="btnBot">🤖 Chatbot</button>
     <button class="btn g sm" id="btnQR">Conectar</button>
@@ -109,8 +111,9 @@ body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink)
   <!-- lista -->
   <div class="lista">
     <div class="tabs">
-      <button data-tab="fila" class="on">Fila</button>
-      <button data-tab="minhas">Minhas</button>
+      <button data-tab="fila" class="on">Fila <b data-c="fila"></b></button>
+      <button data-tab="aguardando">Aguardando <b data-c="aguardando"></b></button>
+      <button data-tab="minhas">Minhas <b data-c="minhas"></b></button>
       <button data-tab="todas">Todas</button>
     </div>
     <div class="busca"><input type="search" id="busca" placeholder="Buscar nome ou número"></div>
@@ -126,7 +129,9 @@ body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink)
       <button class="btn g sm" id="btnPerfil">Perfil</button>
     </div>
     <div class="msgs" id="msgs"><div class="vazio">Selecione uma conversa para começar</div></div>
-    <div class="barra" id="barra" style="display:none">
+    <div id="emojiBox" style="display:none;position:absolute;bottom:72px;left:14px;background:#fff;border:1px solid var(--linha);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:8px;max-width:300px;z-index:30"></div>
+    <div class="barra" id="barra" style="display:none;position:relative">
+      <button class="btn g" id="btnEmoji" title="Emoji" style="border-radius:50%;width:46px;height:46px;justify-content:center;padding:0;font-size:20px">😊</button>
       <input type="file" id="arq" hidden>
       <button class="btn g" id="btnAnexo" title="Anexar foto, vídeo, áudio ou arquivo" style="border-radius:50%;width:46px;height:46px;justify-content:center;padding:0;font-size:18px">📎</button>
       <input type="text" id="campo" placeholder="Digite uma mensagem">
@@ -155,6 +160,14 @@ body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink)
       </div>
     </div>
   </div>
+</div>
+
+<div id="quadro" style="display:none;position:fixed;inset:0;top:52px;background:#eef1f6;z-index:45;overflow:auto;padding:14px">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <div style="font-weight:800;font-size:16px">Quadro por departamento</div>
+    <div style="display:flex;gap:8px"><input id="qBusca" type="search" placeholder="Buscar nome/número" style="padding:8px 10px;border:1px solid var(--linha);border-radius:9px"><button class="btn g" id="qFechar">Fechar</button></div>
+  </div>
+  <div id="qCols" style="display:flex;gap:12px;align-items:flex-start;overflow-x:auto;padding-bottom:12px"></div>
 </div>
 
 <div class="modal" id="modalQR">
@@ -191,6 +204,21 @@ body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink)
     <textarea id="botMenu" rows="7" style="width:100%;padding:8px;border:1px solid #e3e0d8;border-radius:8px;font-size:12.5px;margin:4px 0 8px"></textarea>
     <label style="font-size:11px;font-weight:800;color:#67717a">Resposta a opção inválida</label>
     <textarea id="botInv" rows="2" style="width:100%;padding:8px;border:1px solid #e3e0d8;border-radius:8px;font-size:12.5px;margin:4px 0 8px"></textarea>
+    <div style="border-top:1px solid #eee;margin:10px 0;padding-top:8px">
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700"><input type="checkbox" id="botAvImgAtivo" style="width:auto"> Avisar automaticamente quando receberem imagem/vídeo</label>
+      <label style="font-size:11px;font-weight:800;color:#67717a;margin-top:6px;display:block">Aviso ao receber imagem (proteção/LGPD)</label>
+      <textarea id="botAvImg" rows="4" style="width:100%;padding:8px;border:1px solid #e3e0d8;border-radius:8px;font-size:12.5px;margin:4px 0 8px"></textarea>
+      <label style="font-size:11px;font-weight:800;color:#67717a">Mensagem ao atendente marcar imagem como imprópria</label>
+      <textarea id="botImgRem" rows="3" style="width:100%;padding:8px;border:1px solid #e3e0d8;border-radius:8px;font-size:12.5px;margin:4px 0 8px"></textarea>
+    </div>
+    <div style="border-top:1px solid #eee;margin:10px 0;padding-top:8px">
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700"><input type="checkbox" id="botInatAtivo" style="width:auto"> Encerrar conversas paradas no fluxo por inatividade</label>
+      <label style="font-size:11px;font-weight:800;color:#67717a;margin-top:6px;display:block">Encerrar após (horas sem resposta)</label>
+      <input type="number" id="botInatHoras" min="1" value="24" style="width:110px;padding:7px;border:1px solid #e3e0d8;border-radius:8px;font-size:13px;margin:4px 0 8px">
+      <label style="font-size:11px;font-weight:800;color:#67717a">Mensagem de encerramento</label>
+      <textarea id="botInatMsg" rows="3" style="width:100%;padding:8px;border:1px solid #e3e0d8;border-radius:8px;font-size:12.5px;margin:4px 0 8px"></textarea>
+      <p style="font-size:10.5px;color:#9aa4ad;margin:0">Requer o cron apontando para /api/wa/inatividade (ver guia).</p>
+    </div>
     <h4 style="margin:12px 0 6px;font-size:13px">Opções do menu</h4>
     <div id="botOpcoes"></div>
     <div style="margin-top:14px;display:flex;gap:8px;align-items:center"><button class="btn" id="botSalvar">Salvar tudo</button><span id="botMsg" style="font-size:12px"></span></div>
@@ -203,6 +231,7 @@ body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink)
 const $=s=>document.querySelector(s);
 let sb=null, DEPTS={}, COLABS={}, COLAB_LISTA=[], CONVS=[], ABERTA=null, LEAD=null, token=null, realtimeOn=false;
 let MEU_ID=null, MEU_NOME='', TAB='fila';
+let WA_IMGMSG='Removemos a imagem que você enviou por estar fora da nossa política de proteção. Por favor, não compartilhe esse tipo de conteúdo. 💛';
 
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const hora=t=>{ if(!t)return''; const d=new Date(t); const h=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); const hoje=new Date().toDateString()===d.toDateString(); return hoje?h:d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}); };
@@ -226,6 +255,7 @@ async function abrir(){
   $('#login').style.display='none'; $('#app').style.display='grid';
   const {data:{session}}=await sb.auth.getSession(); token=session?.access_token;
   await identificar(); await carregarDepts(); await carregarColabs(); await carregarConversas(); ligarRealtime(); checarConexao();
+  try{ const {data:c}=await sb.from('wa_bot_cfg').select('img_removida_msg').eq('id',1).maybeSingle(); if(c&&c.img_removida_msg) WA_IMGMSG=c.img_removida_msg; }catch(e){}
 }
 async function identificar(){
   try{ const {data:{session}}=await sb.auth.getSession(); const email=session?.user?.email;
@@ -253,11 +283,22 @@ async function carregarConversas(){
   CONVS=data||[]; renderConversas();
 }
 function filtroTab(c){
-  if(TAB==='fila')   return c.status==='novo' || (!c.atendente_id && c.status!=='resolvido');
-  if(TAB==='minhas') return c.atendente_id===MEU_ID && c.status!=='resolvido';
+  if(TAB==='fila')       return c.status==='novo' || (!c.atendente_id && c.status!=='resolvido');
+  if(TAB==='aguardando') return c.ultimo_direcao==='in' && c.status!=='resolvido';
+  if(TAB==='minhas')     return c.atendente_id===MEU_ID && c.status!=='resolvido';
   return true;
 }
+function contarTabs(){
+  const cnt={fila:0,aguardando:0,minhas:0};
+  CONVS.forEach(c=>{
+    if(c.status==='novo'||(!c.atendente_id&&c.status!=='resolvido')) cnt.fila++;
+    if(c.ultimo_direcao==='in'&&c.status!=='resolvido') cnt.aguardando++;
+    if(c.atendente_id===MEU_ID&&c.status!=='resolvido') cnt.minhas++;
+  });
+  document.querySelectorAll('[data-c]').forEach(b=>{ const k=b.getAttribute('data-c'); b.textContent=cnt[k]?('('+cnt[k]+')'):''; });
+}
 function renderConversas(){
+  contarTabs();
   const termo=$('#busca').value.toLowerCase().trim(); const dep=$('#fDep').value;
   const box=$('#conversas'); box.innerHTML='';
   const lista=CONVS.filter(c=>filtroTab(c)
@@ -319,19 +360,35 @@ $('#tOk').onclick=async()=>{
 
 function renderMsgs(ms){ const box=$('#msgs'); box.innerHTML=''; if(!ms.length){ box.innerHTML='<div class="vazio">Sem mensagens ainda</div>'; return; } ms.forEach(m=>box.appendChild(bolha(m))); box.scrollTop=box.scrollHeight; }
 function bolha(m){
+  if(m.origem==='sistema'){ const s=document.createElement('div'); s.style.cssText='align-self:center;background:#fff6e0;color:#8a6d00;font-size:12px;padding:5px 12px;border-radius:10px;margin:4px 0;max-width:80%;text-align:center'; s.textContent=m.texto||'—'; return s; }
   const d=document.createElement('div'); d.className='bolha '+(m.direcao==='out'?'out':'in')+(m.status==='erro'?' err':'');
   let corpo='';
+  const ehMidia = (m.tipo==='imagem'||m.tipo==='image'||m.tipo==='video'||m.tipo==='figurinha');
   if(m.media_url){
     const u=esc(m.media_url);
-    if(m.tipo==='image') corpo=`<img src="${u}" style="max-width:220px;border-radius:8px;display:block" loading="lazy">`+(m.texto?`<div style="margin-top:4px">${esc(m.texto)}</div>`:'');
+    if(m.tipo==='image'||m.tipo==='imagem') corpo=`<img src="${u}" style="max-width:220px;border-radius:8px;display:block" loading="lazy">`+(m.texto?`<div style="margin-top:4px">${esc(m.texto)}</div>`:'');
     else if(m.tipo==='video') corpo=`<video src="${u}" controls style="max-width:240px;border-radius:8px;display:block"></video>`+(m.texto?`<div style="margin-top:4px">${esc(m.texto)}</div>`:'');
     else if(m.tipo==='audio') corpo=`<audio src="${u}" controls style="max-width:220px"></audio>`;
     else corpo=`<a href="${u}" target="_blank" style="color:inherit;text-decoration:underline">📄 ${esc(m.texto||'arquivo')}</a>`;
   } else {
     corpo = m.texto ? esc(m.texto) : `<i>[${esc(m.tipo)}]</i>`;
   }
-  d.innerHTML=`${corpo}<span class="meta">${hora(m.criado_em)}${m.direcao==='out'?(m.status==='erro'?' · falhou':' ✓'):''}</span>`;
+  // imagem/vídeo RECEBIDO: ação do atendente para marcar como imprópria
+  let acao='';
+  if(m.direcao==='in' && ehMidia) acao=`<a href="#" class="improp" data-mid="${m.id}" style="display:block;margin-top:5px;font-size:11px;color:#c0392b;text-decoration:underline">⚠️ marcar imprópria e apagar</a>`;
+  d.innerHTML=`${corpo}${acao}<span class="meta">${hora(m.criado_em)}${m.direcao==='out'?(m.status==='erro'?' · falhou':' ✓'):''}</span>`;
+  const a=d.querySelector('.improp'); if(a) a.onclick=(e)=>{ e.preventDefault(); marcarImpropria(m.id); };
   return d;
+}
+async function marcarImpropria(mid){
+  if(!ABERTA) return;
+  if(!confirm('Marcar esta imagem como imprópria/fora da política?\nEla será removida da conversa e o contato receberá um aviso automático.')) return;
+  try{
+    await sb.from('wa_mensagens').update({ texto:'🚫 Imagem removida pelo atendente (imprópria / fora da política)', tipo:'sistema', origem:'sistema', media_url:null }).eq('id',mid);
+    const r=await fetch('/api/wa/enviar',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({conversa_id:ABERTA.id, texto: WA_IMGMSG})});
+    await r.json().catch(()=>{});
+    const {data}=await sb.from('wa_mensagens').select('*').eq('conversa_id',ABERTA.id).order('criado_em'); renderMsgs(data||[]);
+  }catch(e){ alert('Erro: '+(e.message||e)); }
 }
 async function enviarArquivo(f){
   if(!f||!ABERTA) return;
@@ -404,7 +461,7 @@ $('#ntAdd').onclick=async()=>{
 function ligarRealtime(){
   if(realtimeOn) return; realtimeOn=true;
   sb.channel('wa-rt')
-    .on('postgres_changes',{event:'INSERT',schema:'public',table:'wa_mensagens'},p=>{ const m=p.new; if(ABERTA && m.conversa_id===ABERTA.id){ $('#msgs').appendChild(bolha(m)); $('#msgs').scrollTop=$('#msgs').scrollHeight; } })
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'wa_mensagens'},p=>{ const m=p.new; if(m.direcao==='in') avisoSom(); if(ABERTA && m.conversa_id===ABERTA.id){ $('#msgs').appendChild(bolha(m)); $('#msgs').scrollTop=$('#msgs').scrollHeight; } })
     .on('postgres_changes',{event:'*',schema:'public',table:'wa_conversas'},()=>carregarConversas())
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'wa_notas'},p=>{ if(ABERTA && p.new.conversa_id===ABERTA.id) carregarNotas(ABERTA); })
     .subscribe();
@@ -440,6 +497,8 @@ async function carregarBot(){
   ]);
   $('#botAtivo').checked=!!(cfg&&cfg.ativo);
   $('#botBV').value=(cfg&&cfg.boas_vindas)||''; $('#botMenu').value=(cfg&&cfg.menu_cabecalho)||''; $('#botInv').value=(cfg&&cfg.invalida)||'';
+  $('#botAvImgAtivo').checked=!(cfg&&cfg.aviso_imagem_ativo===false); $('#botAvImg').value=(cfg&&cfg.aviso_imagem)||''; $('#botImgRem').value=(cfg&&cfg.img_removida_msg)||'';
+  $('#botInatAtivo').checked=!!(cfg&&cfg.inativo_ativo); $('#botInatHoras').value=(cfg&&cfg.inativo_horas)||24; $('#botInatMsg').value=(cfg&&cfg.inativo_msg)||'';
   BOT_OPC=opc||[];
   const depOpts='<option value="">— departamento —</option>'+Object.values(DEPTS).map(d=>`<option value="${d.id}">${esc(d.nome)}</option>`).join('');
   const atdOpts='<option value="">— fila (sem responsável) —</option>'+COLAB_LISTA.map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join('');
@@ -462,7 +521,8 @@ async function carregarBot(){
 }
 $('#botSalvar').onclick=async()=>{
   const m=$('#botMsg'); m.textContent='Salvando…';
-  await sb.from('wa_bot_cfg').update({ ativo:$('#botAtivo').checked, boas_vindas:$('#botBV').value, menu_cabecalho:$('#botMenu').value, invalida:$('#botInv').value, atualizado_em:new Date().toISOString() }).eq('id',1);
+  await sb.from('wa_bot_cfg').update({ ativo:$('#botAtivo').checked, boas_vindas:$('#botBV').value, menu_cabecalho:$('#botMenu').value, invalida:$('#botInv').value, aviso_imagem_ativo:$('#botAvImgAtivo').checked, aviso_imagem:$('#botAvImg').value, img_removida_msg:$('#botImgRem').value, inativo_ativo:$('#botInatAtivo').checked, inativo_horas:(parseInt($('#botInatHoras').value,10)||24), inativo_msg:$('#botInatMsg').value, atualizado_em:new Date().toISOString() }).eq('id',1);
+  if($('#botImgRem').value) WA_IMGMSG=$('#botImgRem').value;
   const boxes=$('#botOpcoes').querySelectorAll('[data-i]');
   for(let i=0;i<boxes.length;i++){ const box=boxes[i]; const o=BOT_OPC[i];
     const g=k=>box.querySelector(`[data-k="${k}"]`);
@@ -476,6 +536,47 @@ $('#botSalvar').onclick=async()=>{
   }
   m.textContent='Salvo ✓'; m.style.color='#1c8a4e'; setTimeout(()=>m.textContent='',1800);
 };
+
+/* ---- emoji ---- */
+const EMOJIS='😀 😁 😂 🤣 😊 😍 🥰 😘 😉 🙂 👍 🙏 💛 🧡 ❤️ 🔥 ✅ ✨ 🎉 👏 🤝 💪 🙌 😢 😭 😡 😔 🤗 🤔 👀 📌 📞 📍 ⚠️ 🚨'.split(' ');
+$('#btnEmoji') && ($('#btnEmoji').onclick=(e)=>{ e.stopPropagation(); const box=$('#emojiBox'); if(box.style.display==='block'){box.style.display='none';return;}
+  box.innerHTML=EMOJIS.map(x=>`<span style="cursor:pointer;font-size:22px;padding:3px;display:inline-block">${x}</span>`).join('');
+  box.querySelectorAll('span').forEach(s=>s.onclick=()=>inserirEmoji(s.textContent)); box.style.display='block'; });
+function inserirEmoji(em){ const c=$('#campo'); const a=c.selectionStart??c.value.length, b=c.selectionEnd??a; c.value=c.value.slice(0,a)+em+c.value.slice(b); c.focus(); c.selectionStart=c.selectionEnd=a+em.length; }
+document.addEventListener('click',(e)=>{ if(!e.target.closest('#emojiBox') && e.target.id!=='btnEmoji'){ const eb=$('#emojiBox'); if(eb) eb.style.display='none'; } });
+
+/* ---- aviso sonoro ---- */
+let SOM_ON=(localStorage.getItem('wa_som')!=='0'), ultBip=0;
+function pintarSom(){ const b=$('#btnSom'); if(b){ b.style.opacity=SOM_ON?'1':'.4'; b.title=SOM_ON?'Som ligado':'Som desligado'; } }
+$('#btnSom') && ($('#btnSom').onclick=()=>{ SOM_ON=!SOM_ON; localStorage.setItem('wa_som',SOM_ON?'1':'0'); pintarSom(); if(SOM_ON) bip(); });
+function bip(){ try{ const ac=new (window.AudioContext||window.webkitAudioContext)(); const o=ac.createOscillator(),g=ac.createGain(); o.connect(g); g.connect(ac.destination); o.type='sine'; o.frequency.value=880; g.gain.setValueAtTime(.001,ac.currentTime); g.gain.exponentialRampToValueAtTime(.3,ac.currentTime+.02); g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.35); o.start(); o.stop(ac.currentTime+.36);}catch(e){} }
+function avisoSom(){ if(!SOM_ON) return; const n=Date.now(); if(n-ultBip<1500) return; ultBip=n; bip(); }
+pintarSom();
+
+/* ---- quadro (kanban por departamento) ---- */
+$('#btnQuadro') && ($('#btnQuadro').onclick=()=>{ $('#quadro').style.display='block'; pintarQuadro(); });
+$('#qFechar') && ($('#qFechar').onclick=()=>$('#quadro').style.display='none');
+$('#qBusca') && ($('#qBusca').oninput=pintarQuadro);
+function pintarQuadro(){
+  const termo=($('#qBusca').value||'').toLowerCase().trim();
+  const cols=[{id:'__fila',nome:'Fila / sem depto',cor:'#b7791f'}].concat(Object.values(DEPTS).map(d=>({id:d.id,nome:d.nome,cor:d.cor||'#4f7cff'}))).concat([{id:'__resolv',nome:'Resolvidos',cor:'#1c8a4e'}]);
+  $('#qCols').innerHTML=cols.map(col=>{
+    const itens=CONVS.filter(c=>{
+      if(termo && !((c.nome||'').toLowerCase().includes(termo)||(c.telefone_e164||'').includes(termo))) return false;
+      if(col.id==='__resolv') return c.status==='resolvido';
+      if(c.status==='resolvido') return false;
+      if(col.id==='__fila') return !c.departamento_id;
+      return c.departamento_id===col.id;
+    });
+    const cards=itens.map(c=>{ const at=COLABS[c.atendente_id]; const ag=c.ultimo_direcao==='in'&&c.status!=='resolvido';
+      return `<div class="qcard" data-id="${c.id}" style="background:#fff;border:1px solid var(--linha);border-left:3px solid ${col.cor};border-radius:10px;padding:9px 10px;margin-bottom:8px;cursor:pointer">
+        <div style="font-weight:700;font-size:13px">${esc(c.nome||c.telefone_e164)} ${ag?'<span style="color:#c0392b">●</span>':''}</div>
+        <div style="font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.ultimo_texto||'')}</div>
+        ${at?`<div style="font-size:10.5px;color:var(--azul);margin-top:2px">👤 ${esc(at.nome)}</div>`:''}</div>`; }).join('')||'<div style="font-size:12px;color:#9aa4ad;padding:6px">—</div>';
+    return `<div style="flex:0 0 240px;background:#e9edf3;border-radius:12px;padding:10px"><div style="font-weight:800;font-size:12.5px;margin-bottom:8px;display:flex;justify-content:space-between"><span>${esc(col.nome)}</span><span style="color:var(--mut)">${itens.length}</span></div>${cards}</div>`;
+  }).join('');
+  $('#qCols').querySelectorAll('.qcard').forEach(el=>el.onclick=()=>{ const c=CONVS.find(x=>x.id===el.dataset.id); if(c){ $('#quadro').style.display='none'; abrirConversa(c); } });
+}
 
 /* SSO: se já logado no CRM, entra direto */
 (async()=>{ try{ if(await initSb()){ const {data:{session}}=await sb.auth.getSession(); if(session) await abrir(); } }catch(e){} })();

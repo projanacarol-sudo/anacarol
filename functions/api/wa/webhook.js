@@ -65,11 +65,23 @@ async function gravarMensagem(env, instancia, d) {
     origem: fromMe ? "atendente" : "contato",
   }, { Prefer: "resolution=ignore-duplicates,return=minimal" });
 
-  // 3) chatbot (só para mensagens recebidas do contato)
+  // 3) resposta automática (só para mensagens recebidas do contato)
   if (!fromMe) {
-    try { await botFlow(env, instancia, conv.id, texto || "", conv.nova); } catch (e) { /* segue */ }
+    if (tipo === "imagem" || tipo === "video" || tipo === "figurinha") {
+      // imagem/vídeo: NÃO abre nem guarda — manda o aviso de proteção (R3)
+      try { await avisoImagem(env, instancia, conv.id, fone); } catch (e) {}
+    } else {
+      try { await botFlow(env, instancia, conv.id, texto || "", conv.nova); } catch (e) {}
+    }
   }
   return true;
+}
+
+async function avisoImagem(env, instancia, conv_id, fone) {
+  const c = await rest(env, "GET", "/rest/v1/wa_bot_cfg?id=eq.1&select=aviso_imagem_ativo,aviso_imagem");
+  const cfg = Array.isArray(c) ? c[0] : null;
+  if (!cfg || cfg.aviso_imagem_ativo === false || !cfg.aviso_imagem) return;
+  await botResponder(env, instancia, conv_id, fone, cfg.aviso_imagem);
 }
 
 /* ===================== CHATBOT RECEPTIVO ===================== */
@@ -88,7 +100,7 @@ async function botResponder(env, instancia, conv_id, fone, texto) {
     conversa_id: conv_id, wa_message_id: waId, direcao: "out", tipo: "texto", texto, origem: "ia",
   }, { Prefer: "return=minimal" });
   await rest(env, "PATCH", `/rest/v1/wa_conversas?id=eq.${conv_id}`, {
-    ultimo_texto: texto, ultimo_em: new Date().toISOString(),
+    ultimo_texto: texto, ultimo_em: new Date().toISOString(), ultimo_direcao: "out",
   }, { Prefer: "return=minimal" });
 }
 
@@ -164,7 +176,7 @@ async function upsertConversa(env, { instancia, fone, jid, nome, fromMe, ultimo 
     `/rest/v1/wa_conversas?instancia=eq.${encodeURIComponent(instancia)}&telefone_e164=eq.${encodeURIComponent(fone)}&select=id,nao_lidas`);
   const agora = new Date().toISOString();
   if (Array.isArray(achou) && achou[0]) {
-    const patch = { ultimo_texto: ultimo, ultimo_em: agora, wa_jid: jid };
+    const patch = { ultimo_texto: ultimo, ultimo_em: agora, wa_jid: jid, ultimo_direcao: fromMe ? "out" : "in" };
     if (nome) patch.nome = nome;
     if (!fromMe) patch.nao_lidas = (achou[0].nao_lidas || 0) + 1;
     await rest(env, "PATCH", `/rest/v1/wa_conversas?id=eq.${achou[0].id}`, patch, { Prefer: "return=minimal" });
@@ -192,6 +204,7 @@ async function upsertConversa(env, { instancia, fone, jid, nome, fromMe, ultimo 
   const criada = await rest(env, "POST", "/rest/v1/wa_conversas", {
     instancia, telefone_e164: fone, wa_jid: jid, nome, lead_id,
     status: "novo", nao_lidas: fromMe ? 0 : 1, ultimo_texto: ultimo, ultimo_em: agora,
+    ultimo_direcao: fromMe ? "out" : "in",
   }, { Prefer: "return=representation" });
   const c = Array.isArray(criada) ? criada[0] : criada;
   return c ? { id: c.id, nova: true } : null;
