@@ -131,12 +131,41 @@ body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink)
     </div>
     <div class="msgs" id="msgs"><div class="vazio">Selecione uma conversa para começar</div></div>
     <div id="emojiBox" style="display:none;position:absolute;bottom:72px;left:14px;background:#fff;border:1px solid var(--linha);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:8px;max-width:300px;z-index:30"></div>
+    <div id="respBox" style="display:none;position:absolute;bottom:72px;left:14px;right:14px;background:#fff;border:1px solid var(--linha);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:10px;max-width:520px;z-index:31;max-height:46vh;overflow:auto">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <strong style="font-size:13px">Respostas rápidas</strong>
+        <button class="btn g sm" id="btnGerResp" style="font-size:12px">✎ Gerenciar</button>
+      </div>
+      <div id="respLista" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
     <div class="barra" id="barra" style="display:none;position:relative">
       <button class="btn g" id="btnEmoji" title="Emoji" style="border-radius:50%;width:46px;height:46px;justify-content:center;padding:0;font-size:20px">😊</button>
+      <button class="btn g" id="btnResp" title="Respostas rápidas" style="border-radius:50%;width:46px;height:46px;justify-content:center;padding:0;font-size:18px">⚡</button>
       <input type="file" id="arq" hidden>
       <button class="btn g" id="btnAnexo" title="Anexar foto, vídeo, áudio ou arquivo" style="border-radius:50%;width:46px;height:46px;justify-content:center;padding:0;font-size:18px">📎</button>
       <input type="text" id="campo" placeholder="Digite uma mensagem">
       <button class="btn" id="btnEnviar" title="Enviar">➤</button>
+    </div>
+    <!-- modal gerenciar respostas -->
+    <div id="respModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:60;align-items:center;justify-content:center;padding:16px">
+      <div style="background:#fff;border-radius:16px;max-width:560px;width:100%;max-height:86vh;overflow:auto;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.3)">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+          <strong>Minha biblioteca de respostas</strong>
+          <button class="btn g sm" id="btnFecharResp">✕</button>
+        </div>
+        <p style="font-size:12px;color:var(--txt2);margin:0 0 12px">Monte respostas prontas para enviar com 1 clique. Marque "Equipe" para compartilhar com todos os atendentes.</p>
+        <div id="respEdit" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
+          <input type="hidden" id="rId">
+          <input type="text" id="rTitulo" placeholder="Rótulo (ex.: Sobre o projeto)" style="padding:10px;border:1px solid var(--linha);border-radius:10px">
+          <textarea id="rTexto" rows="4" placeholder="Texto que será enviado..." style="padding:10px;border:1px solid var(--linha);border-radius:10px;resize:vertical"></textarea>
+          <label style="font-size:13px;display:flex;align-items:center;gap:8px"><input type="checkbox" id="rEquipe"> Resposta da equipe (todos veem)</label>
+          <div style="display:flex;gap:8px">
+            <button class="btn" id="btnSalvarResp">Salvar</button>
+            <button class="btn g" id="btnNovaResp" style="display:none">Nova</button>
+          </div>
+        </div>
+        <div id="respGerLista" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
     </div>
   </div>
 
@@ -231,7 +260,9 @@ body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink)
 <script>
 const $=s=>document.querySelector(s);
 let sb=null, DEPTS={}, COLABS={}, COLAB_LISTA=[], CONVS=[], ABERTA=null, LEAD=null, token=null, realtimeOn=false;
-let MEU_ID=null, MEU_NOME='', TAB='fila';
+let MEU_ID=null, MEU_NOME='', TAB='fila', RESPOSTAS=[];
+// renova o token da sessão antes de cada chamada (o Supabase atualiza sozinho em 2º plano; isto só lê o atual). Nunca desloga.
+async function tok(){ try{ const {data:{session}}=await sb.auth.getSession(); if(session&&session.access_token) token=session.access_token; }catch(e){} return token; }
 let WA_IMGMSG='Removemos a imagem que você enviou por estar fora da nossa política de proteção. Por favor, não compartilhe esse tipo de conteúdo. 💛';
 
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -256,7 +287,7 @@ async function abrir(){
   if(window.crmAcessoPagina && !(await crmAcessoPagina(sb,'pg_atendimento'))){ crmBloquear('Você não tem acesso ao Atendimento. Peça ao administrador para liberar em Colaboradores → Acessos.'); return; }
   $('#login').style.display='none'; $('#app').style.display='grid';
   const {data:{session}}=await sb.auth.getSession(); token=session?.access_token;
-  await identificar(); await carregarDepts(); await carregarColabs(); await carregarConversas(); ligarRealtime(); checarConexao();
+  await identificar(); await carregarDepts(); await carregarColabs(); await carregarConversas(); await carregarRespostas(); ligarRealtime(); checarConexao();
   try{ const {data:c}=await sb.from('wa_bot_cfg').select('img_removida_msg').eq('id',1).maybeSingle(); if(c&&c.img_removida_msg) WA_IMGMSG=c.img_removida_msg; }catch(e){}
 }
 async function identificar(){
@@ -387,7 +418,7 @@ async function marcarImpropria(mid){
   if(!confirm('Marcar esta imagem como imprópria/fora da política?\nEla será removida da conversa e o contato receberá um aviso automático.')) return;
   try{
     await sb.from('wa_mensagens').update({ texto:'🚫 Imagem removida pelo atendente (imprópria / fora da política)', tipo:'sistema', origem:'sistema', media_url:null }).eq('id',mid);
-    const r=await fetch('/api/wa/enviar',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({conversa_id:ABERTA.id, texto: WA_IMGMSG})});
+    const r=await fetch('/api/wa/enviar',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(await tok())},body:JSON.stringify({conversa_id:ABERTA.id, texto: WA_IMGMSG})});
     await r.json().catch(()=>{});
     const {data}=await sb.from('wa_mensagens').select('*').eq('conversa_id',ABERTA.id).order('criado_em'); renderMsgs(data||[]);
   }catch(e){ alert('Erro: '+(e.message||e)); }
@@ -404,7 +435,7 @@ async function enviarArquivo(f){
     if(up.error) throw up.error;
     const url=sb.storage.from('wa-media').getPublicUrl(caminho).data.publicUrl;
     const caption=$('#campo').value.trim();
-    const r=await fetch('/api/wa/enviar',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({conversa_id:ABERTA.id,media_url:url,mediatype:mt,mimetype:f.type,fileName:f.name,texto:caption})});
+    const r=await fetch('/api/wa/enviar',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(await tok())},body:JSON.stringify({conversa_id:ABERTA.id,media_url:url,mediatype:mt,mimetype:f.type,fileName:f.name,texto:caption})});
     const j=await r.json(); if(!j.ok) alert('Falhou: '+(j.erro||''));
     $('#campo').value='';
     const {data}=await sb.from('wa_mensagens').select('*').eq('conversa_id',ABERTA.id).order('criado_em'); renderMsgs(data||[]);
@@ -420,7 +451,7 @@ async function enviar(){
   if(ABERTA.atendente_id!==MEU_ID && MEU_ID){ await upd(ABERTA,{atendente_id:MEU_ID,status:'em_atendimento',assumido_em:new Date().toISOString()}); renderAcoes(); renderConversas(); }
   $('#campo').value=''; $('#btnEnviar').disabled=true;
   try{
-    const r=await fetch('/api/wa/enviar',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({conversa_id:ABERTA.id,texto:txt})});
+    const r=await fetch('/api/wa/enviar',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(await tok())},body:JSON.stringify({conversa_id:ABERTA.id,texto:txt})});
     const j=await r.json(); if(!j.ok){ alert('Falhou: '+(j.erro||'')); }
     const {data}=await sb.from('wa_mensagens').select('*').eq('conversa_id',ABERTA.id).order('criado_em'); renderMsgs(data||[]);
   }catch(e){ alert('Erro de envio.'); } finally{ $('#btnEnviar').disabled=false; $('#campo').focus(); }
@@ -470,7 +501,7 @@ function ligarRealtime(){
 }
 
 /* ---- conexão / QR ---- */
-async function apiGet(url){ const r=await fetch(url,{headers:{'Authorization':'Bearer '+token}}); return r.json(); }
+async function apiGet(url){ const r=await fetch(url,{headers:{'Authorization':'Bearer '+(await tok())}}); return r.json(); }
 async function checarConexao(){ try{ const j=await apiGet('/api/wa/instancia?acao=status'); const on=(j.estado==='open'); $('#dot').className='dot'+(on?' on':''); $('#estado').textContent=on?'Conectado':(j.estado||'—'); }catch(e){ $('#estado').textContent='—'; } }
 $('#btnQR').addEventListener('click',async()=>{
   $('#modalQR').classList.add('on'); $('#qrImg').style.display='none'; $('#qrMsg').textContent='Gerando código…'; $('#btnCriar').style.display='none';
@@ -481,7 +512,7 @@ $('#btnQR').addEventListener('click',async()=>{
 });
 $('#btnCriar').addEventListener('click',async()=>{
   $('#qrMsg').textContent='Criando…';
-  const r=await fetch('/api/wa/instancia',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({acao:'criar'})});
+  const r=await fetch('/api/wa/instancia',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(await tok())},body:JSON.stringify({acao:'criar'})});
   const j=await r.json();
   if(j.base64){ $('#qrImg').src=j.base64.startsWith('data:')?j.base64:('data:image/png;base64,'+j.base64); $('#qrImg').style.display='block'; $('#qrMsg').textContent='Escaneie com o WhatsApp do número.'; $('#btnCriar').style.display='none'; poll(); }
   else $('#qrMsg').textContent='Instância criada. Reabra o QR em instantes.';
@@ -546,6 +577,70 @@ $('#btnEmoji') && ($('#btnEmoji').onclick=(e)=>{ e.stopPropagation(); const box=
   box.querySelectorAll('span').forEach(s=>s.onclick=()=>inserirEmoji(s.textContent)); box.style.display='block'; });
 function inserirEmoji(em){ const c=$('#campo'); const a=c.selectionStart??c.value.length, b=c.selectionEnd??a; c.value=c.value.slice(0,a)+em+c.value.slice(b); c.focus(); c.selectionStart=c.selectionEnd=a+em.length; }
 document.addEventListener('click',(e)=>{ if(!e.target.closest('#emojiBox') && e.target.id!=='btnEmoji'){ const eb=$('#emojiBox'); if(eb) eb.style.display='none'; } });
+
+/* ---- respostas rápidas ---- */
+async function carregarRespostas(){
+  try{ let q=sb.from('wa_respostas').select('*').order('ordem').order('criado_em');
+    const { data } = await q;
+    RESPOSTAS=(data||[]).filter(r=> r.colaborador_id===MEU_ID || r.colaborador_id==null );
+  }catch(e){ RESPOSTAS=[]; }
+  pintarRespostas();
+}
+function pintarRespostas(){
+  const box=$('#respLista'); if(!box) return;
+  if(!RESPOSTAS.length){ box.innerHTML='<div style="font-size:12.5px;color:var(--txt2)">Nenhuma resposta ainda. Clique em <b>Gerenciar</b> para criar.</div>'; return; }
+  box.innerHTML=RESPOSTAS.map(r=>`<button type="button" class="qr-item" data-id="${r.id}" style="text-align:left;border:1px solid var(--linha);background:#faf9f6;border-radius:9px;padding:8px 10px;cursor:pointer">
+    <div style="font-weight:600;font-size:13px;color:var(--txt);display:flex;align-items:center;gap:6px">${esc(r.titulo)}${r.colaborador_id==null?' <span style=\"font-size:10px;font-weight:700;color:#4f7cff;border:1px solid #cdd8ff;border-radius:20px;padding:0 6px\">EQUIPE</span>':''}</div>
+    <div style="font-size:12px;color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.texto)}</div></button>`).join('');
+  box.querySelectorAll('.qr-item').forEach(b=>b.onclick=()=>{ const r=RESPOSTAS.find(x=>x.id===b.dataset.id); if(r) usarResposta(r.texto); });
+}
+async function usarResposta(txt){
+  if(!ABERTA){ alert('Abra uma conversa primeiro.'); return; }
+  $('#respBox').style.display='none';
+  // se o campo já tem algo, concatena; senão envia direto
+  const atual=$('#campo').value.trim();
+  if(atual){ $('#campo').value=(atual+'\n'+txt); $('#campo').focus(); return; }
+  if(ABERTA.atendente_id!==MEU_ID && MEU_ID){ await upd(ABERTA,{atendente_id:MEU_ID,status:'em_atendimento',assumido_em:new Date().toISOString()}); renderAcoes(); renderConversas(); }
+  try{
+    const r=await fetch('/api/wa/enviar',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(await tok())},body:JSON.stringify({conversa_id:ABERTA.id,texto:txt})});
+    const j=await r.json(); if(!j.ok){ alert('Falhou: '+(j.erro||'')); }
+    const {data}=await sb.from('wa_mensagens').select('*').eq('conversa_id',ABERTA.id).order('criado_em'); renderMsgs(data||[]);
+  }catch(e){ alert('Erro de envio.'); }
+}
+$('#btnResp') && ($('#btnResp').onclick=(e)=>{ e.stopPropagation(); const box=$('#respBox'); const vis=box.style.display==='block'; $('#emojiBox').style.display='none'; box.style.display=vis?'none':'block'; if(!vis) pintarRespostas(); });
+document.addEventListener('click',(e)=>{ if(!e.target.closest('#respBox') && e.target.id!=='btnResp' && !e.target.closest('#respModal')){ const rb=$('#respBox'); if(rb && rb.style.display==='block' && !e.target.closest('#btnGerResp')) rb.style.display='none'; } });
+
+/* gerenciar respostas (modal) */
+$('#btnGerResp') && ($('#btnGerResp').onclick=()=>{ $('#respBox').style.display='none'; limparFormResp(); pintarGerenciar(); $('#respModal').style.display='flex'; });
+$('#btnFecharResp') && ($('#btnFecharResp').onclick=()=>$('#respModal').style.display='none');
+$('#respModal') && ($('#respModal').addEventListener('click',e=>{ if(e.target.id==='respModal') $('#respModal').style.display='none'; }));
+function limparFormResp(){ $('#rId').value=''; $('#rTitulo').value=''; $('#rTexto').value=''; $('#rEquipe').checked=false; $('#btnNovaResp').style.display='none'; $('#btnSalvarResp').textContent='Salvar'; }
+function pintarGerenciar(){
+  const box=$('#respGerLista'); if(!box) return;
+  if(!RESPOSTAS.length){ box.innerHTML='<div style="font-size:12.5px;color:var(--txt2)">Nenhuma resposta cadastrada.</div>'; return; }
+  box.innerHTML=RESPOSTAS.map(r=>`<div style="border:1px solid var(--linha);border-radius:9px;padding:8px 10px;display:flex;gap:8px;align-items:flex-start">
+    <div style="flex:1;min-width:0">
+      <div style="font-weight:600;font-size:13px">${esc(r.titulo)}${r.colaborador_id==null?' <span style=\"font-size:10px;font-weight:700;color:#4f7cff\">· EQUIPE</span>':''}</div>
+      <div style="font-size:12px;color:var(--txt2);white-space:pre-wrap">${esc(r.texto)}</div>
+    </div>
+    <button class="btn g sm r-ed" data-id="${r.id}" style="font-size:12px">✎</button>
+    <button class="btn g sm r-del" data-id="${r.id}" style="font-size:12px">🗑</button>
+  </div>`).join('');
+  box.querySelectorAll('.r-ed').forEach(b=>b.onclick=()=>{ const r=RESPOSTAS.find(x=>x.id===b.dataset.id); if(!r) return; $('#rId').value=r.id; $('#rTitulo').value=r.titulo; $('#rTexto').value=r.texto; $('#rEquipe').checked=(r.colaborador_id==null); $('#btnNovaResp').style.display='inline-flex'; $('#btnSalvarResp').textContent='Atualizar'; $('#rTitulo').focus(); });
+  box.querySelectorAll('.r-del').forEach(b=>b.onclick=async()=>{ if(!confirm('Excluir esta resposta?')) return; await sb.from('wa_respostas').delete().eq('id',b.dataset.id); await carregarRespostas(); pintarGerenciar(); });
+}
+$('#btnNovaResp') && ($('#btnNovaResp').onclick=limparFormResp);
+$('#btnSalvarResp') && ($('#btnSalvarResp').onclick=async()=>{
+  const titulo=$('#rTitulo').value.trim(), texto=$('#rTexto').value.trim();
+  if(!titulo||!texto){ alert('Preencha rótulo e texto.'); return; }
+  const equipe=$('#rEquipe').checked; const dono=equipe?null:MEU_ID;
+  const id=$('#rId').value;
+  try{
+    if(id){ await sb.from('wa_respostas').update({titulo,texto,colaborador_id:dono}).eq('id',id); }
+    else { await sb.from('wa_respostas').insert({titulo,texto,colaborador_id:dono,ordem:RESPOSTAS.length}); }
+    limparFormResp(); await carregarRespostas(); pintarGerenciar();
+  }catch(e){ alert('Erro ao salvar: '+(e.message||e)); }
+});
 
 /* ---- aviso sonoro ---- */
 let SOM_ON=(localStorage.getItem('wa_som')!=='0'), ultBip=0;
