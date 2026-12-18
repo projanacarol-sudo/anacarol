@@ -81,6 +81,10 @@ async function avisoImagem(env, instancia, conv_id, fone) {
   const c = await rest(env, "GET", "/rest/v1/wa_bot_cfg?id=eq.1&select=aviso_imagem_ativo,aviso_imagem");
   const cfg = Array.isArray(c) ? c[0] : null;
   if (!cfg || cfg.aviso_imagem_ativo === false || !cfg.aviso_imagem) return;
+  // se já há atendente humano na conversa, não manda aviso automático
+  const st = await rest(env, "GET", `/rest/v1/wa_conversas?id=eq.${conv_id}&select=status`);
+  const s = Array.isArray(st) ? st[0] : null;
+  if (s && s.status === "em_atendimento") return;
   await botResponder(env, instancia, conv_id, fone, cfg.aviso_imagem);
 }
 
@@ -117,7 +121,17 @@ async function botFlow(env, instancia, conv_id, textoIn, nova) {
   const etapa = conv.bot_etapa;
   const t = String(textoIn || "").trim();
 
-  // já em atendimento humano (fora do bot): não responde
+  // ATRIBUÍDA / em atendimento: humano no comando → bot desligado para esta pessoa
+  if (conv.status === "em_atendimento") return;
+
+  // RESOLVIDA: o bot religa — a próxima mensagem recomeça o atendimento do zero
+  if (conv.status === "resolvido") {
+    await botResponder(env, instancia, conv_id, fone, cfg.boas_vindas || "Olá! Digite 1 para continuar.");
+    await rest(env, "PATCH", `/rest/v1/wa_conversas?id=eq.${conv_id}`, { bot_etapa: "aceite", status: "ia", ia_ativa: true, atendente_id: null }, { Prefer: "return=minimal" });
+    return;
+  }
+
+  // em fila / fora do bot (sem etapa): não responde
   if (!nova && !etapa) return;
 
   // início: boas-vindas + aceite
