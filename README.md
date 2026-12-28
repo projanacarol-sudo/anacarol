@@ -3,7 +3,7 @@
 Monorepo do CRM da Ana Carolina. Nesta fase, entrega a **captura de leads**: um formulário embed + o endpoint `/api/capture` que grava o lead no Supabase, registra o consentimento (LGPD), enriquece o estado pelo DDD e sincroniza no Resend.
 
 ## Estrutura
-
+ 
 ```
 .
 ├── functions/
