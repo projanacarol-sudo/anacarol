@@ -56,6 +56,7 @@
       { t: 'Automação / API', h: '/curso-alunos#config', i: 'gear' }
     ]},
     { sec: 'Gestão', itens: [
+      { t: 'Acessos do site', h: '/site-analytics',     i: 'chart' },
       { t: 'Tarefas',       h: '/painel#tarefas',       i: 'check' },
       { t: 'Colaboradores', h: '/painel#colaboradores', i: 'users' },
       { t: 'Impacto',       h: '/painel#impacto',       i: 'chart' }
@@ -112,6 +113,21 @@
   burger.className = 'crm-burger'; burger.setAttribute('aria-label', 'Menu');
   burger.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>';
 
+  // esconde o menu quando a tela de login está visível (ainda não logado)
+  function naLogin() {
+    var lg = document.getElementById('login');
+    if (!lg) return false;
+    try { return lg.offsetParent !== null && getComputedStyle(lg).display !== 'none'; } catch (e) { return false; }
+  }
+  function syncNav() {
+    var esconder = naLogin();
+    nav.style.display = esconder ? 'none' : '';
+    ov.style.display = esconder ? 'none' : '';
+    burger.style.display = esconder ? 'none' : '';
+    document.body.classList.toggle('crm-has-nav', !esconder);
+    if (esconder) document.body.classList.remove('crm-nav-open');
+  }
+
   function mount() {
     document.body.appendChild(nav);
     document.body.appendChild(ov);
@@ -122,6 +138,8 @@
     ov.addEventListener('click', function () { document.body.classList.remove('crm-nav-open'); });
     nav.addEventListener('click', function (e) { if (e.target.closest('a')) document.body.classList.remove('crm-nav-open'); });
     window.addEventListener('hashchange', marcarAtivo);
+    syncNav();
+    setInterval(syncNav, 600);  // some/mostra o menu conforme entra/sai do login
   }
   if (document.body) mount();
   else document.addEventListener('DOMContentLoaded', mount);

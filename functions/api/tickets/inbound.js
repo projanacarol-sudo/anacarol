@@ -49,7 +49,15 @@ export async function onRequestPost({ request, env }) {
   if (ticketId) ticket = await buscarTicket(env, `id=eq.${ticketId}`);
   if (!ticket) { const mp = subject.match(/SQG-[A-Z0-9]+/i); if (mp) ticket = await buscarTicket(env, `protocolo=eq.${encodeURIComponent(mp[0].toUpperCase())}`); }
   if (!ticket && fromEmail) ticket = await buscarTicket(env, `email=eq.${encodeURIComponent(fromEmail.toLowerCase())}&status=neq.concluido&order=criado_em.desc`);
-  if (!ticket) return json({ ok: true, ignorado: "sem_ticket", from: fromEmail, subject });
+
+  // nenhum ticket: é um e-mail NOVO chegando no atendimento@ → cria ticket
+  if (!ticket) {
+    if (!fromEmail) return json({ ok: true, ignorado: "sem_remetente" });
+    ticket = await criarTicketDeEmail(env, { fromEmail, fromNome: addrNome(data.from), subject, corpo, to: tos[0] || null });
+    if (!ticket) return json({ ok: false, erro: "falha_criar" }, 200);
+    try { await dispararEvento(env, "ticket_novo", { title: "Novo ticket (e-mail)", body: `${ticket.nome || fromEmail}: ${(subject || corpo).slice(0, 70)}`, url: "/tickets.html" }); } catch {}
+    return json({ ok: true, ticket: ticket.id, novo: true });
+  }
 
   // 2) registra (dedupe por resend_id)
   const agora = new Date().toISOString();
@@ -71,6 +79,41 @@ export async function onRequestPost({ request, env }) {
 async function buscarTicket(env, filtro) {
   const r = await rest(env, "GET", `/rest/v1/tickets?${filtro}&select=id,nome,email,nao_lidas&limit=1`);
   return Array.isArray(r) && r[0] ? r[0] : null;
+}
+
+/* cria um ticket a partir de um e-mail novo (não é resposta de ticket existente) */
+async function criarTicketDeEmail(env, { fromEmail, fromNome, subject, corpo, to }) {
+  const nome = fromNome || fromEmail.split("@")[0];
+  const mensagem = (subject ? "Assunto: " + subject + "\n\n" : "") + (corpo || "");
+  // vincula lead pelo e-mail (não sobrescreve)
+  let lead_id = null;
+  try { const l = await rest(env, "GET", `/rest/v1/leads?email=eq.${encodeURIComponent(fromEmail.toLowerCase())}&select=id&limit=1`); if (Array.isArray(l) && l[0]) lead_id = l[0].id; } catch {}
+  if (!lead_id) {
+    try {
+      const agora0 = new Date().toISOString();
+      const novo = await rest(env, "POST", "/rest/v1/leads", { nome, email: fromEmail.toLowerCase(), status_aquecimento: "morno", opt_in_email: false, tags: ["Ticket Site", "E-mail"], primeira_captura_em: agora0, ultima_interacao_em: agora0 }, { Prefer: "return=representation" });
+      if (Array.isArray(novo) && novo[0]) lead_id = novo[0].id;
+    } catch {}
+  }
+  const agora = new Date().toISOString();
+  const criado = await rest(env, "POST", "/rest/v1/tickets", {
+    nome, email: fromEmail.toLowerCase(), tema: "imprensa_outros", tema_label: "Imprensa e outros",
+    perfil: "outro", perfil_label: "Outro", mensagem: mensagem.slice(0, 4000),
+    status: "novo", lead_id, nao_lidas: 1, origem: "email",
+    ultimo_texto: (subject || corpo || "").slice(0, 160), ultimo_em: agora, ultimo_direcao: "in",
+  }, { Prefer: "return=representation" });
+  const t = Array.isArray(criado) ? criado[0] : criado;
+  if (!t || !t.id) return null;
+  await rest(env, "POST", "/rest/v1/ticket_mensagens", {
+    ticket_id: t.id, direcao: "in", de_email: fromEmail, para_email: to, corpo: mensagem.slice(0, 8000), autor_nome: nome,
+  }, { Prefer: "return=minimal" });
+  await rest(env, "POST", "/rest/v1/ticket_eventos", { ticket_id: t.id, tipo: "sistema", descricao: "Ticket criado por e-mail recebido." }, { Prefer: "return=minimal" });
+  return t;
+}
+function addrNome(v) {
+  if (!v) return ""; if (Array.isArray(v)) return addrNome(v[0]);
+  if (typeof v === "object") return (v.name || "").toString();
+  const s = String(v); const m = s.match(/^\s*"?([^"<]+?)"?\s*</); return m ? m[1].trim() : "";
 }
 async function buscarCorpoResend(env, id) {
   for (const url of [`https://api.resend.com/emails/inbound/${id}`, `https://api.resend.com/emails/${id}`]) {
