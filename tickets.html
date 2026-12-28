@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tickets · Ana Carolina</title>
+<link rel="stylesheet" href="/assets/crm-ui.css">
+<script src="/assets/crm-shell.js" defer></script>
+<script src="/assets/crm-acl.js"></script>
+<style>
+:root{--laranja:#B45F02;--laranja2:#A94E07;--bg:#f2eee9;--card:#fff;--ink:#2b2016;--mut:#6e5e52;--linha:#e7e1d8;--peach:#FEF4EA;--out:#eef6ff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);height:100vh;overflow:hidden}
+.btn{font-weight:700;font-size:12.5px;border:1px solid var(--linha);border-radius:9px;padding:8px 11px;background:var(--laranja2);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn.g{background:#fff;color:var(--ink)}.btn.sm{padding:5px 9px;font-size:11.5px}.btn:disabled{opacity:.5}
+.btn.wa{background:#1f9d63}.btn.rd{background:#c0392b}
+select,input,textarea{font-family:inherit}
+#login{height:100vh;display:flex;align-items:center;justify-content:center}
+.card-login{background:#fff;border:1px solid var(--linha);border-radius:16px;padding:26px;width:340px}
+.card-login h2{margin-bottom:14px}.card-login input{width:100%;padding:11px;border:1px solid var(--linha);border-radius:9px;margin-bottom:9px}
+.card-login .btn{width:100%;justify-content:center}#erroLogin{color:#c0392b;font-size:13px;min-height:16px}
+#app{display:none;height:100vh;grid-template-rows:52px 1fr;grid-template-columns:210px 360px 1fr}
+.topo{grid-column:1/4;background:var(--laranja);color:#fff;display:flex;align-items:center;gap:10px;padding:0 14px}
+.topo h1{font-size:15px;font-weight:800}.topo .sp{flex:1}
+/* pastas */
+.pastas{background:#fff;border-right:1px solid var(--linha);overflow-y:auto;padding:8px}
+.pasta{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:10px 11px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:600;color:var(--ink)}
+.pasta:hover{background:#f6f5f2}.pasta.on{background:var(--peach);color:var(--laranja)}
+.pasta .n{background:var(--laranja);color:#fff;border-radius:20px;font-size:10.5px;font-weight:800;padding:1px 7px;min-width:20px;text-align:center}
+.pasta .n.zero{background:#d8d2c8}
+/* lista */
+.lista{background:#fff;border-right:1px solid var(--linha);overflow-y:auto;display:flex;flex-direction:column}
+.filtros{padding:8px;border-bottom:1px solid var(--linha);display:flex;flex-wrap:wrap;gap:6px;position:sticky;top:0;background:#fff;z-index:2}
+.filtros select,.filtros input{padding:7px 8px;border:1px solid var(--linha);border-radius:8px;font-size:12px}
+.filtros input{flex:1;min-width:120px}
+.tk{display:flex;flex-direction:column;gap:3px;padding:11px 12px;border-bottom:1px solid var(--linha);cursor:pointer}
+.tk:hover{background:#f6f5f2}.tk.sel{background:var(--peach)}
+.tk .l1{display:flex;justify-content:space-between;gap:8px}
+.tk .proto{font-size:11px;color:var(--mut);font-weight:700}
+.tk .nome{font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk .inst{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk .hora{font-size:10.5px;color:var(--mut);flex:0 0 auto}
+.tag{font-size:10px;font-weight:800;border-radius:20px;padding:1px 8px;display:inline-block}
+.tag.novo{background:#fdecea;color:#c0392b}.tag.em_atendimento{background:#fff4e5;color:#9a6a00}.tag.aguardando{background:#eaf1fb;color:#2f6bdc}.tag.concluido{background:#e9efe9;color:#5b6b5b}
+.et{font-size:10px;font-weight:700;border-radius:20px;padding:1px 8px;background:#efe9e0;color:#7a6a58}
+.sla{font-size:10px;font-weight:800;color:#c0392b}
+.sens{font-size:10px;font-weight:800;color:#8e44ad}
+/* detalhe */
+.det{overflow-y:auto;background:var(--bg);display:flex;flex-direction:column}
+.dcab{background:#fff;border-bottom:1px solid var(--linha);padding:12px 16px}
+.dcab .t{font-weight:800;font-size:16px}.dcab .s{font-size:12px;color:var(--mut)}
+.acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.acoes select{padding:7px 8px;border:1px solid var(--linha);border-radius:8px;font-size:12.5px}
+.dtabs{display:flex;gap:4px;padding:8px 12px 0;background:#fff;border-bottom:1px solid var(--linha)}
+.dtabs button{border:1px solid var(--linha);border-bottom:none;background:#f6f5f2;color:var(--mut);border-radius:8px 8px 0 0;padding:7px 12px;font-weight:700;font-size:12px;cursor:pointer}
+.dtabs button.on{background:#fff;color:var(--laranja)}
+.pane{padding:16px;display:none}.pane.on{display:block}
+.msgs{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.bolha{max-width:80%;padding:10px 13px;border-radius:12px;font-size:14px;line-height:1.5;white-space:pre-wrap;word-wrap:break-word}
+.bolha.in{background:#fff;align-self:flex-start;border:1px solid var(--linha)}.bolha.out{background:var(--out);align-self:flex-end}
+.bolha .meta{display:block;font-size:10.5px;color:var(--mut);margin-top:5px}
+.replybox{display:flex;gap:8px;align-items:flex-end}
+.replybox textarea{flex:1;padding:10px;border:1px solid var(--linha);border-radius:10px;font-size:14px;resize:vertical;min-height:70px}
+.pf-row{margin-bottom:10px}.pf-row label{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}.pf-row .v{font-size:14px;margin-top:2px;word-break:break-word;white-space:pre-wrap}
+.card2{background:#fff;border:1px solid var(--linha);border-radius:12px;padding:14px;margin-bottom:12px}
+.ev{font-size:12.5px;color:var(--mut);padding:7px 0;border-bottom:1px solid var(--linha)}
+.ev b{color:var(--ink)}
+.notain{width:100%;padding:9px;border:1px solid var(--linha);border-radius:9px;font-size:13px;resize:vertical;min-height:52px;margin-bottom:6px}
+.vazio{color:var(--mut);text-align:center;margin:30px 12px;font-size:14px}
+@media(max-width:1000px){#app{grid-template-columns:1fr}.pastas,.lista,.det{display:none}.pastas.show,.lista.show,.det.show{display:flex}}
+</style>
+</head>
+<body>
+<div id="login"><div class="card-login">
+  <h2>Tickets</h2>
+  <input id="email" type="email" placeholder="E-mail" autocomplete="username">
+  <input id="senha" type="password" placeholder="Senha" autocomplete="current-password">
+  <button class="btn" id="btnEntrar">Entrar</button><div id="erroLogin"></div>
+</div></div>
+
+<div id="app">
+  <div class="topo"><h1>🎫 Tickets</h1><span class="sp"></span><button class="btn g sm" id="btnSair">Sair</button></div>
+
+  <div class="pastas" id="pastas"></div>
+
+  <div class="lista">
+    <div class="filtros">
+      <select id="fEt"><option value="">Etiqueta: todas</option></select>
+      <select id="fSt"><option value="">Status: todos</option><option value="novo">Novo</option><option value="em_atendimento">Em atendimento</option><option value="aguardando">Aguardando resposta</option><option value="concluido">Concluído</option></select>
+      <select id="fPer"><option value="">Período: todos</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option></select>
+      <input id="busca" placeholder="Buscar nome, instituição, e-mail, WhatsApp, protocolo">
+    </div>
+    <div id="tklista"></div>
+  </div>
+
+  <div class="det" id="det"><div class="vazio">Selecione uma pasta e um ticket.</div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const TEMAS={palestras:"Palestras e treinamentos",selo:"Selo Protetora",parceiros:"Parceiros e voluntários",patrocinio:"Patrocínio e apoio",imprensa_outros:"Imprensa e outros"};
+const PERFIS={escola:"Escola ou rede de ensino",empresa:"Empresa",profissional:"Profissional ou voluntário",imprensa:"Imprensa",outro:"Outro"};
+const STLAB={novo:"Novo",em_atendimento:"Em atendimento",aguardando:"Aguardando resposta",concluido:"Concluído"};
+let sb=null,token=null,TICKETS=[],ABERTO=null,PASTA='',COLABS=[],MEU_ID=null,MEU_NOME='',SOU_ADMIN=false,realtimeOn=false,DTAB='conversa';
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function hora(iso){ if(!iso)return''; const d=new Date(iso),n=new Date(); return d.toDateString()===n.toDateString()?d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit'}); }
+function diasUteis(iso){ if(!iso)return 0; let d=new Date(iso),n=new Date(),c=0; d.setHours(0,0,0,0); while(d<n){ const w=d.getDay(); if(w!==0&&w!==6)c++; d.setDate(d.getDate()+1);} return c; }
+function atrasado(t){ return t.status==='novo' && diasUteis(t.criado_em)>2; }
+async function tok(){ try{const {data:{session}}=await sb.auth.getSession(); if(session&&session.access_token) token=session.access_token;}catch(e){} return token; }
+
+async function cfg(){ try{const c=await (await fetch('/api/config',{cache:'no-store'})).json(); if(c.ok)return c;}catch(e){} return null; }
+async function initSb(){ const c=await cfg(); if(!c){$('#erroLogin').textContent='Config ausente.';return false;} sb=window.supabase.createClient(c.url,c.anonKey); return true; }
+async function entrar(){ const email=$('#email').value.trim(),senha=$('#senha').value; if(!email||!senha)return; if(!sb&&!(await initSb()))return; $('#btnEntrar').disabled=true; $('#erroLogin').textContent='';
+  try{const {error}=await sb.auth.signInWithPassword({email,password:senha}); if(error)throw new Error('E-mail ou senha inválidos.'); await abrir(); }
+  catch(e){$('#erroLogin').textContent=e.message;} finally{$('#btnEntrar').disabled=false;} }
+$('#btnEntrar').addEventListener('click',entrar); $('#senha').addEventListener('keydown',e=>{if(e.key==='Enter')entrar();});
+$('#btnSair').addEventListener('click',async()=>{ if(sb)await sb.auth.signOut(); location.reload(); });
+
+async function abrir(){
+  if(window.crmAcessoPagina && !(await crmAcessoPagina(sb,'pg_tickets'))){ crmBloquear('Você não tem acesso aos Tickets. Peça ao administrador para liberar em Colaboradores → Acessos.'); return; }
+  $('#login').style.display='none'; $('#app').style.display='grid';
+  await tok(); await identificar(); await carregarColabs(); await carregar(); ligarRealtime();
+}
+async function identificar(){
+  try{ const {data:{session}}=await sb.auth.getSession(); const email=session&&session.user&&session.user.email;
+    const {data}=await sb.from('colaboradores').select('id,nome,nivel').ilike('email',email).limit(1);
+    if(data&&data[0]){ MEU_ID=data[0].id; MEU_NOME=data[0].nome; SOU_ADMIN=(data[0].nivel==='admin'); } else { SOU_ADMIN=true; } }catch(e){ SOU_ADMIN=true; }
+}
+async function carregarColabs(){ try{ const {data}=await sb.from('colaboradores').select('id,nome,status').neq('status','recusado').order('nome'); COLABS=data||[]; }catch(e){ COLABS=[]; }
+  const et=$('#fEt'); et.innerHTML='<option value="">Etiqueta: todas</option>'+Object.entries(PERFIS).map(([k,v])=>`<option value="${k}">${v}</option>`).join(''); }
+
+['fEt','fSt','fPer'].forEach(id=>$('#'+id).addEventListener('change',render));
+$('#busca').addEventListener('input',render);
+
+async function carregar(){
+  let sel='*';
+  const {data}=await sb.from('tickets').select(sel).order('ultimo_em',{ascending:false}).limit(1000);
+  TICKETS=(data||[]).filter(t=>SOU_ADMIN || !t.sensivel);  // sensível: só admin/dono
+  pintarPastas(); render();
+}
+function pintarPastas(){
+  const chaves=['', ...Object.keys(TEMAS)];
+  const nome=k=>k===''?'Todas as pastas':TEMAS[k];
+  $('#pastas').innerHTML=chaves.map(k=>{
+    const arr=k===''?TICKETS:TICKETS.filter(t=>t.tema===k);
+    const novos=arr.filter(t=>t.status==='novo').length;
+    return `<div class="pasta ${PASTA===k?'on':''}" data-k="${k}"><span>${esc(nome(k))}</span><span class="n ${novos?'':'zero'}">${novos}</span></div>`;
+  }).join('');
+  $('#pastas').querySelectorAll('.pasta').forEach(el=>el.onclick=()=>{ PASTA=el.dataset.k; pintarPastas(); render(); });
+}
+function render(){
+  const et=$('#fEt').value, st=$('#fSt').value, per=$('#fPer').value, q=($('#busca').value||'').toLowerCase().trim();
+  let arr=TICKETS.slice();
+  if(PASTA) arr=arr.filter(t=>t.tema===PASTA);
+  if(et) arr=arr.filter(t=>t.perfil===et);
+  if(st) arr=arr.filter(t=>t.status===st);
+  if(per){ const lim=Date.now()-parseInt(per,10)*864e5; arr=arr.filter(t=>new Date(t.criado_em).getTime()>=lim); }
+  if(q) arr=arr.filter(t=>((t.nome||'')+' '+(t.instituicao||'')+' '+(t.email||'')+' '+(t.whatsapp||'')+' '+(t.protocolo||'')).toLowerCase().includes(q));
+  const box=$('#tklista');
+  if(!arr.length){ box.innerHTML='<div class="vazio">Nenhum ticket aqui.</div>'; return; }
+  box.innerHTML=arr.map(t=>`<div class="tk ${ABERTO&&ABERTO.id===t.id?'sel':''}" data-id="${t.id}">
+    <div class="l1"><span class="proto">${esc(t.protocolo||'')}</span><span class="hora">${hora(t.ultimo_em||t.criado_em)}</span></div>
+    <div class="nome">${esc(t.nome||t.email||'Contato')}</div>
+    ${t.instituicao?`<div class="inst">${esc(t.instituicao)}</div>`:''}
+    <div><span class="tag ${t.status}">${STLAB[t.status]||t.status}</span> <span class="et">${esc(PERFIS[t.perfil]||t.perfil||'')}</span> ${t.sensivel?'<span class="sens">🔒 Sensível</span>':''} ${atrasado(t)?'<span class="sla">⏰ fora do prazo</span>':''} ${t.nao_lidas?`<span class="n" style="background:var(--laranja);color:#fff;border-radius:20px;font-size:10px;font-weight:800;padding:1px 7px">${t.nao_lidas}</span>`:''}</div>
+  </div>`).join('');
+  box.querySelectorAll('.tk').forEach(el=>el.onclick=()=>abrirTicket(TICKETS.find(x=>x.id===el.dataset.id)));
+}
+
+async function abrirTicket(t){
+  if(!t)return; ABERTO=t; DTAB='conversa'; render();
+  const optC='<option value="">— sem responsável —</option>'+COLABS.map(c=>`<option value="${c.id}" ${t.responsavel_id===c.id?'selected':''}>${esc(c.nome)}</option>`).join('');
+  const optP=Object.entries(TEMAS).map(([k,v])=>`<option value="${k}" ${t.tema===k?'selected':''}>${esc(v)}</option>`).join('');
+  const optS=Object.entries(STLAB).map(([k,v])=>`<option value="${k}" ${t.status===k?'selected':''}>${esc(v)}</option>`).join('');
+  const waNum=t.whatsapp_num||'';
+  $('#det').innerHTML=`
+    <div class="dcab">
+      <div class="t">${esc(t.nome||'Contato')} ${t.sensivel?'<span class="sens">🔒 Sensível</span>':''}</div>
+      <div class="s">${esc(t.protocolo||'')} · ${esc(TEMAS[t.tema]||'')} · <span class="et">${esc(PERFIS[t.perfil]||'')}</span> ${atrasado(t)?'· <span class="sla">⏰ fora do prazo (2 dias úteis)</span>':''}</div>
+      <div class="acoes">
+        <select id="aStatus">${optS}</select>
+        <select id="aPasta">${optP}</select>
+        <select id="aResp">${optC}</select>
+        ${waNum?`<a class="btn wa sm" target="_blank" rel="noopener" href="https://wa.me/${waNum}">WhatsApp</a>`:''}
+        <button class="btn g sm" id="aSens">${t.sensivel?'Tirar Sensível':'Marcar Sensível'}</button>
+        <button class="btn rd sm" id="aDel">Excluir (LGPD)</button>
+      </div>
+    </div>
+    <div class="dtabs">
+      <button data-p="conversa" class="on">Conversa</button>
+      <button data-p="dados">Dados</button>
+      <button data-p="notas">Anotações</button>
+      <button data-p="hist">Histórico</button>
+    </div>
+    <div class="pane on" id="pane-conversa">
+      <div class="msgs" id="msgs"></div>
+      <div class="replybox"><textarea id="campo" placeholder="Escreva a resposta (vai por e-mail ao contato)"></textarea><button class="btn" id="btnEnviar">Responder</button></div>
+    </div>
+    <div class="pane" id="pane-dados"></div>
+    <div class="pane" id="pane-notas"></div>
+    <div class="pane" id="pane-hist"></div>`;
+  // ações
+  $('#aStatus').onchange=e=>mudar({status:e.target.value},'status','Status → '+STLAB[e.target.value]);
+  $('#aPasta').onchange=e=>mudar({tema:e.target.value,tema_label:TEMAS[e.target.value]},'pasta','Pasta → '+TEMAS[e.target.value]);
+  $('#aResp').onchange=e=>{ const c=COLABS.find(x=>x.id===e.target.value); mudar({responsavel_id:e.target.value||null},'responsavel','Responsável → '+(c?c.nome:'ninguém')); };
+  $('#aSens').onclick=()=>{ const nv=!ABERTO.sensivel; mudar({sensivel:nv},'sensivel',nv?'Marcado como Sensível':'Sensível removido'); };
+  $('#aDel').onclick=excluir;
+  $('#btnEnviar').onclick=responder;
+  $('#campo').addEventListener('keydown',e=>{ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();responder();} });
+  $('#det').querySelectorAll('.dtabs button').forEach(b=>b.onclick=()=>{ DTAB=b.dataset.p; $('#det').querySelectorAll('.dtabs button').forEach(x=>x.classList.toggle('on',x===b)); $('#det').querySelectorAll('.pane').forEach(p=>p.classList.remove('on')); $('#pane-'+DTAB).classList.add('on'); if(DTAB==='notas')carregarNotas(); if(DTAB==='hist')carregarHist(); });
+  dadosPane(t);
+  const {data}=await sb.from('ticket_mensagens').select('*').eq('ticket_id',t.id).order('criado_em'); renderThread(data||[]);
+  if(t.nao_lidas){ try{ await sb.from('tickets').update({nao_lidas:0}).eq('id',t.id); t.nao_lidas=0; pintarPastas(); render(); }catch(e){} }
+}
+function renderThread(ms){
+  const box=$('#msgs'); if(!box)return;
+  box.innerHTML = ms.length? ms.map(m=>`<div class="bolha ${m.direcao==='out'?'out':'in'}">${esc(m.corpo||'')}<span class="meta">${m.direcao==='out'?('Equipe'+(m.autor_nome?' · '+esc(m.autor_nome):'')):esc(m.de_email||'Contato')} · ${hora(m.criado_em)}</span></div>`).join('')
+    : '<div class="vazio">Sem e-mails ainda. A 1ª mensagem está em "Dados".</div>';
+  box.scrollTop=box.scrollHeight;
+}
+function dadosPane(t){
+  const campos=[['Nome',t.nome],['E-mail',t.email],['WhatsApp',t.whatsapp],['Cidade',t.cidade],['Instituição',t.instituicao],['Cargo',t.cargo],['Protocolo',t.protocolo],['Tema',TEMAS[t.tema]],['Etiqueta',PERFIS[t.perfil]],['Origem',t.pagina||t.origem],['Consentimento',t.consentimento?('Sim · '+hora(t.consentimento_em)):'—'],['Mensagem',t.mensagem]];
+  let det='';
+  if(t.detalhes&&Object.keys(t.detalhes).length){ det='<div class="card2"><label style="font-size:11px;color:var(--mut);text-transform:uppercase">Detalhes do tema</label>'+Object.entries(t.detalhes).map(([k,v])=>`<div class="pf-row"><label>${esc(k)}</label><div class="v">${esc(Array.isArray(v)?v.join(', '):v)}</div></div>`).join('')+'</div>'; }
+  $('#pane-dados').innerHTML='<div class="card2">'+campos.filter(([,v])=>v).map(([k,v])=>`<div class="pf-row"><label>${esc(k)}</label><div class="v">${esc(v)}</div></div>`).join('')+'</div>'+det;
+}
+async function carregarNotas(){
+  const {data}=await sb.from('ticket_eventos').select('*').eq('ticket_id',ABERTO.id).eq('tipo','nota').order('criado_em',{ascending:false});
+  $('#pane-notas').innerHTML='<div class="card2"><textarea id="notaTx" class="notain" placeholder="Anotação interna (não vai pro contato)"></textarea><button class="btn sm" id="notaAdd">Adicionar nota</button></div>'
+    +'<div class="card2">'+((data&&data.length)?data.map(n=>`<div class="ev"><b>${esc(n.autor_nome||'—')}</b> · ${hora(n.criado_em)}<br>${esc(n.descricao||'')}</div>`).join(''):'<div class="vazio" style="margin:6px">Sem anotações.</div>')+'</div>';
+  $('#notaAdd').onclick=async()=>{ const tx=$('#notaTx').value.trim(); if(!tx)return; await sb.from('ticket_eventos').insert({ticket_id:ABERTO.id,tipo:'nota',descricao:tx,autor_id:MEU_ID,autor_nome:MEU_NOME}); carregarNotas(); };
+}
+async function carregarHist(){
+  const {data}=await sb.from('ticket_eventos').select('*').eq('ticket_id',ABERTO.id).neq('tipo','nota').order('criado_em',{ascending:false});
+  $('#pane-hist').innerHTML='<div class="card2">'+((data&&data.length)?data.map(n=>`<div class="ev"><b>${esc(n.descricao||n.tipo)}</b> · ${hora(n.criado_em)}${n.autor_nome?(' · '+esc(n.autor_nome)):''}</div>`).join(''):'<div class="vazio" style="margin:6px">Sem histórico.</div>')+'</div>';
+}
+async function mudar(patch,tipo,descricao){
+  try{
+    await sb.from('tickets').update(patch).eq('id',ABERTO.id);
+    Object.assign(ABERTO,patch);
+    await sb.from('ticket_eventos').insert({ticket_id:ABERTO.id,tipo,descricao,autor_id:MEU_ID,autor_nome:MEU_NOME});
+    pintarPastas(); render(); abrirTicket(ABERTO);
+  }catch(e){ alert('Erro: '+(e.message||e)); }
+}
+async function responder(){
+  const corpo=$('#campo').value.trim(); if(!corpo||!ABERTO)return; $('#btnEnviar').disabled=true;
+  try{
+    const r=await fetch('/api/tickets/responder',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(await tok())},body:JSON.stringify({ticket_id:ABERTO.id,corpo})});
+    const j=await r.json();
+    if(!j.ok) alert('Falhou: '+(j.erro||''));
+    else { $('#campo').value=''; const {data}=await sb.from('ticket_mensagens').select('*').eq('ticket_id',ABERTO.id).order('criado_em'); renderThread(data||[]); await carregar(); }
+  }catch(e){ alert('Erro de conexão ao responder.'); }
+  $('#btnEnviar').disabled=false;
+}
+async function excluir(){
+  if(!ABERTO)return;
+  if(!confirm('Excluir este ticket e os dados da pessoa (LGPD)?\n\nIsso apaga o ticket, a thread e o histórico. Não pode ser desfeito.'))return;
+  if((prompt('Para confirmar, digite: EXCLUIR')||'').trim().toUpperCase()!=='EXCLUIR')return;
+  try{ await sb.from('tickets').delete().eq('id',ABERTO.id); ABERTO=null; $('#det').innerHTML='<div class="vazio">Ticket excluído.</div>'; await carregar(); }
+  catch(e){ alert('Erro ao excluir: '+(e.message||e)); }
+}
+function ligarRealtime(){
+  if(realtimeOn)return; realtimeOn=true;
+  sb.channel('tk-rt')
+    .on('postgres_changes',{event:'*',schema:'public',table:'tickets'},()=>carregar())
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'ticket_mensagens'},p=>{ if(ABERTO&&p.new.ticket_id===ABERTO.id) abrirTicket(ABERTO); })
+    .subscribe();
+}
+(async()=>{ try{ if(await initSb()){ const {data:{session}}=await sb.auth.getSession(); if(session) await abrir(); } }catch(e){} })();
+</script>
+</body>
+</html>

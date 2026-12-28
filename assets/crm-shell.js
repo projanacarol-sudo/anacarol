@@ -39,6 +39,7 @@
     ]},
     { sec: 'Atendimento', itens: [
       { t: 'Atendimento',       h: '/atendimento',          i: 'chat' },
+      { t: 'Tickets',           h: '/tickets',              i: 'mail' },
       { t: 'Disparo WhatsApp',  h: '/painel#wa-massa',      i: 'send' },
       { t: 'Grupos e Redes',    h: '/painel#canais',        i: 'share' },
       { t: 'Notificações',      h: '/painel#notificacoes',  i: 'bell' }

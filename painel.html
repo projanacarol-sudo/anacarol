@@ -567,7 +567,7 @@ let MY_ACL = null; // null = admin / acesso total
 function aclScreens(){
   const tabs=$$("nav.tabs button").map(b=>({key:b.dataset.tab, nome:b.textContent.trim()}));
   // páginas externas (fora do painel) que também têm controle de acesso
-  const paginas=[{key:'pg_atendimento', nome:'Atendimento (WhatsApp)'}];
+  const paginas=[{key:'pg_atendimento', nome:'Atendimento (WhatsApp)'},{key:'pg_tickets', nome:'Tickets (site)'}];
   return tabs.concat(paginas);
 }
 async function loadMyAcl(){
