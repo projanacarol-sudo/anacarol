@@ -97,7 +97,7 @@ async function criarTicketDeEmail(env, { fromEmail, fromNome, subject, corpo, to
   }
   const agora = new Date().toISOString();
   const criado = await rest(env, "POST", "/rest/v1/tickets", {
-    nome, email: fromEmail.toLowerCase(), tema: "imprensa_outros", tema_label: "Imprensa e outros",
+    nome, email: fromEmail.toLowerCase(), tema: "email", tema_label: "E-mail",
     perfil: "outro", perfil_label: "Outro", mensagem: mensagem.slice(0, 4000),
     status: "novo", lead_id, nao_lidas: 1, origem: "email",
     ultimo_texto: (subject || corpo || "").slice(0, 160), ultimo_em: agora, ultimo_direcao: "in",
