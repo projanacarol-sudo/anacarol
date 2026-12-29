@@ -5,7 +5,7 @@ A dashboard e o monitor **só leem a tabela `leads`**. Qualquer fonte de leads
 para o mesmo padrão antes de entrar. Assim o painel nunca depende do formato de origem.
 
 ```
-CSV da fonte (colunas quaisquer)
+CSV da fonte (colunas quaisquer) 
         │   normalização (limpeza + DDD + dedup)
         ▼
 stg_import (padrão de entrada, 10 colunas)   ← você importa o CSV aqui
