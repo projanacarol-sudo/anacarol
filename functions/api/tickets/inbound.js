@@ -33,6 +33,14 @@ export async function onRequestPost({ request, env }) {
   const subject = (data.subject || "").toString();
   const msgId = data.id || data.email_id || data.inbound_id || null;
 
+  // trava anti-loop/lixo: ignora a própria resposta da equipe e remetentes automáticos
+  const fromLow = (fromEmail || "").toLowerCase();
+  const base = (env.TICKETS_INBOUND_ADDR || "atendimento@silencioquegrita.com").toLowerCase().replace(/\+[^@]*(?=@)/, "");
+  const nosso = (env.RESEND_FROM || "").toLowerCase().match(/<([^>]+)>/)?.[1] || (env.RESEND_FROM || "").toLowerCase().trim();
+  if (fromLow && (fromLow === base || (nosso && fromLow === nosso) || /(mailer-daemon|no-?reply|postmaster|do-?not-?reply)@/i.test(fromLow))) {
+    return json({ ok: true, ignorado: "remetente_filtrado", from: fromLow });
+  }
+
   // corpo: tenta no payload; se não vier, busca na Inbound API do Resend
   let corpo = textoDe(data);
   if (!corpo && msgId && env.RESEND_API_KEY) {
@@ -116,15 +124,11 @@ function addrNome(v) {
   const s = String(v); const m = s.match(/^\s*"?([^"<]+?)"?\s*</); return m ? m[1].trim() : "";
 }
 async function buscarCorpoResend(env, id) {
-  for (const url of [`https://api.resend.com/emails/inbound/${id}`, `https://api.resend.com/emails/${id}`]) {
-    try {
-      const r = await fetch(url, { headers: { Authorization: `Bearer ${env.RESEND_API_KEY}` } });
-      if (!r.ok) continue;
-      const d = await r.json().catch(() => ({}));
-      const c = textoDe(d) || textoDe(d.data || {});
-      if (c) return c;
-    } catch {}
-  }
+  // endpoint oficial do Resend p/ e-mail recebido (o webhook só manda metadados)
+  try {
+    const r = await fetch(`https://api.resend.com/emails/receiving/${id}?html_format=cid`, { headers: { Authorization: `Bearer ${env.RESEND_API_KEY}` } });
+    if (r.ok) { const d = await r.json().catch(() => ({})); const c = textoDe(d); if (c) return c; }
+  } catch {}
   return "";
 }
 function textoDe(d) {
