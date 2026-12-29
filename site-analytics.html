@@ -7,24 +7,21 @@
 <link rel="stylesheet" href="/assets/crm-ui.css">
 <script src="/assets/crm-shell.js" defer></script>
 <script src="/assets/crm-acl.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 <style>
 :root{--laranja:#B45F02;--laranja2:#A94E07;--bg:#f2eee9;--card:#fff;--ink:#2b2016;--mut:#6e5e52;--linha:#e7e1d8}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
-.btn{font-weight:700;font-size:12.5px;border:1px solid var(--linha);border-radius:9px;padding:8px 11px;background:var(--laranja2);color:#fff;cursor:pointer}
+.btn{font-weight:700;font-size:12.5px;border:1px solid var(--linha);border-radius:9px;padding:8px 11px;background:var(--laranja2);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .btn.g{background:#fff;color:var(--ink)}
 #login{height:100vh;display:flex;align-items:center;justify-content:center}
 .card-login{background:#fff;border:1px solid var(--linha);border-radius:16px;padding:26px;width:340px}
 .card-login input{width:100%;padding:11px;border:1px solid var(--linha);border-radius:9px;margin:6px 0}
 .card-login .btn{width:100%}#erroLogin{color:#c0392b;font-size:13px;min-height:16px}
 #wrap{display:none;padding:18px;max-width:1100px;margin:0 auto}
-.head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
 .head h1{font-size:20px}.head .sp{flex:1}
-.seg{display:flex;gap:4px;background:#fff;border:1px solid var(--linha);border-radius:10px;padding:3px}
-.seg button{border:none;background:none;padding:7px 12px;border-radius:8px;font-weight:700;font-size:12.5px;color:var(--mut);cursor:pointer}
-.seg button.on{background:var(--laranja);color:#fff}
-.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:14px}
+.sub{color:var(--mut);font-size:13px;margin-bottom:16px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
 .kpi{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:16px}
 .kpi .l{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
 .kpi .v{font-size:30px;font-weight:800;margin-top:4px}
@@ -32,10 +29,12 @@ body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink)
 .box h3{font-size:14px;margin-bottom:10px}
 .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
 .row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--linha);font-size:13.5px}
-.row:last-child{border-bottom:none}.row .n{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row:last-child{border-bottom:none}.row .n{color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .b{font-weight:700;flex:0 0 auto}
 .bar{height:6px;background:#f0e8dd;border-radius:6px;margin-top:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--laranja)}
 .msg{color:var(--mut);font-size:13px}
+.aviso{background:#fff4e5;color:#9a6a00;border:1px solid #ffe0a3;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px;display:none}
+.clbtn{background:#2a6fdb}
 @media(max-width:800px){.grid2{grid-template-columns:1fr}.cards{grid-template-columns:1fr}}
 </style>
 </head>
@@ -50,29 +49,35 @@ body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink)
 <div id="wrap">
   <div class="head">
     <h1>📊 Acessos do site</h1><span class="sp"></span>
-    <div class="seg"><button data-r="7">7 dias</button><button data-r="30" class="on">30 dias</button><button data-r="90">90 dias</button></div>
-    <button class="btn g" id="btnReload">↻</button>
+    <a class="btn clbtn" id="btnClarity" target="_blank" rel="noopener" href="https://clarity.microsoft.com/">Abrir Clarity (mapas de calor)</a>
+    <button class="btn g" id="btnReload" title="Recarregar">↻</button>
     <button class="btn g" id="btnSair">Sair</button>
   </div>
-  <div id="aviso" class="msg" style="margin-bottom:12px"></div>
+  <div class="sub" id="sub">Resumo dos últimos 3 dias (Microsoft Clarity).</div>
+  <div class="aviso" id="aviso"></div>
+
   <div class="cards">
-    <div class="kpi"><div class="l">Page views</div><div class="v" id="kPv">—</div></div>
-    <div class="kpi"><div class="l">Visitas</div><div class="v" id="kVis">—</div></div>
+    <div class="kpi"><div class="l">Sessões</div><div class="v" id="kSess">—</div></div>
+    <div class="kpi"><div class="l">Páginas por sessão</div><div class="v" id="kPps">—</div></div>
+    <div class="kpi"><div class="l">Sessões de bot</div><div class="v" id="kBots">—</div></div>
   </div>
-  <div class="box"><h3>Acessos por dia</h3><canvas id="chart" height="90"></canvas></div>
+
   <div class="grid2">
     <div class="box"><h3>Países</h3><div id="paises"></div></div>
     <div class="box"><h3>Páginas mais vistas</h3><div id="paginas"></div></div>
-    <div class="box"><h3>De onde vêm (referrers)</h3><div id="referers"></div></div>
+    <div class="box"><h3>De onde vêm (origem)</h3><div id="origem"></div></div>
     <div class="box"><h3>Dispositivos</h3><div id="dispositivos"></div></div>
+    <div class="box"><h3>Sistema operacional</h3><div id="so"></div></div>
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 const $=s=>document.querySelector(s);
-let sb=null,token=null,RANGE=30,chart=null;
-function nfmt(n){ return (n||0).toLocaleString('pt-BR'); }
+let sb=null,token=null;
+function nfmt(n){ return (Number(n)||0).toLocaleString('pt-BR'); }
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function hhAtras(iso){ if(!iso)return''; const min=Math.round((Date.now()-new Date(iso).getTime())/60000); if(min<60)return'há '+min+' min'; return 'há '+Math.round(min/60)+'h'; }
 async function tok(){ try{const {data:{session}}=await sb.auth.getSession(); if(session&&session.access_token) token=session.access_token;}catch(e){} return token; }
 async function cfg(){ try{const c=await (await fetch('/api/config',{cache:'no-store'})).json(); if(c.ok)return c;}catch(e){} return null; }
 async function initSb(){ const c=await cfg(); if(!c){$('#erroLogin').textContent='Config ausente.';return false;} sb=window.supabase.createClient(c.url,c.anonKey); return true; }
@@ -80,45 +85,38 @@ async function entrar(){ const email=$('#email').value.trim(),senha=$('#senha').
   try{const {error}=await sb.auth.signInWithPassword({email,password:senha}); if(error)throw new Error('E-mail ou senha inválidos.'); await abrir(); }catch(e){$('#erroLogin').textContent=e.message;} }
 $('#btnEntrar').addEventListener('click',entrar); $('#senha').addEventListener('keydown',e=>{if(e.key==='Enter')entrar();});
 $('#btnSair').addEventListener('click',async()=>{ if(sb)await sb.auth.signOut(); location.reload(); });
-$('#btnReload').addEventListener('click',carregar);
-document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ RANGE=parseInt(b.dataset.r,10); document.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x===b)); carregar(); });
+$('#btnReload').addEventListener('click',()=>carregar(true));
 
 async function abrir(){
   if(window.crmAcessoPagina && !(await crmAcessoPagina(sb,'pg_site'))){ crmBloquear('Você não tem acesso aos Acessos do site. Peça ao administrador para liberar em Colaboradores → Acessos.'); return; }
-  $('#login').style.display='none'; $('#wrap').style.display='block'; await tok(); carregar();
+  $('#login').style.display='none'; $('#wrap').style.display='block'; await tok(); carregar(false);
 }
 function lista(el,arr){
   const box=$('#'+el); if(!arr||!arr.length){ box.innerHTML='<div class="msg">Sem dados no período.</div>'; return; }
   const max=Math.max(...arr.map(x=>x.total))||1;
   box.innerHTML=arr.slice(0,10).map(x=>`<div class="row"><span class="n">${esc(x.nome)}<div class="bar"><i style="width:${Math.round(x.total/max*100)}%"></i></div></span><span class="b">${nfmt(x.total)}</span></div>`).join('');
 }
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
-async function carregar(){
-  $('#aviso').textContent='Carregando...';
+async function carregar(force){
+  $('#aviso').style.display='none';
+  $('#sub').textContent='Carregando...';
   try{
-    const r=await fetch('/api/site/analytics?range='+RANGE,{headers:{'Authorization':'Bearer '+(await tok())}});
+    const r=await fetch('/api/site/clarity'+(force?'?force=1':''),{headers:{'Authorization':'Bearer '+(await tok())}});
     const j=await r.json();
+    if(j.painel) $('#btnClarity').href=j.painel;
     if(!j.ok){
-      if(j.erro==='config_ausente'){ $('#aviso').innerHTML='⚙️ Falta configurar no Cloudflare: <b>'+(j.falta||[]).join(', ')+'</b>. (O Web Analytics precisa estar ativo no site novo.)'; }
-      else if(j.erro==='graphql'){ $('#aviso').innerHTML='Erro na consulta à Cloudflare: '+esc(j.detalhe||''); }
-      else { $('#aviso').textContent='Não foi possível carregar ('+(j.erro||'')+').'; }
+      if(j.erro==='config_ausente'){ $('#sub').textContent=''; av('⚙️ Falta configurar no Cloudflare: <b>'+(j.falta||[]).join(', ')+'</b>. Crie o token de API no Clarity (Settings → Data Export) e cadastre em CLARITY_API_TOKEN.'); }
+      else if(j.erro==='limite_diario'){ av('⏳ Limite diário da API do Clarity atingido (10/dia). Tente mais tarde — o painel do Clarity continua acessível pelo botão.'); $('#sub').textContent=''; }
+      else { av('Não foi possível carregar ('+(j.erro||'')+'). '+(j.detalhe?esc(j.detalhe):'')); $('#sub').textContent=''; }
       return;
     }
-    $('#aviso').textContent='';
-    $('#kPv').textContent=nfmt(j.pageviews); $('#kVis').textContent=nfmt(j.visitas);
-    lista('paises',j.paises); lista('paginas',j.paginas); lista('referers',j.referers); lista('dispositivos',j.dispositivos);
-    desenhar(j.serie||[]);
-  }catch(e){ $('#aviso').textContent='Erro de conexão.'; }
+    $('#sub').innerHTML='Resumo dos últimos 3 dias (Microsoft Clarity) · atualizado '+esc(hhAtras(j.atualizado_em))+(j.cache?' · cache':'');
+    if(j.aviso==='limite_diario') av('⏳ Mostrando o último dado salvo (limite diário da API do Clarity atingido).');
+    if(j.aviso==='falha_clarity') av('⚠️ Não consegui atualizar agora; mostrando o último dado salvo.');
+    $('#kSess').textContent=nfmt(j.sessoes); $('#kPps').textContent=(j.pps||0).toString().replace('.',','); $('#kBots').textContent=nfmt(j.bots);
+    lista('paises',j.paises); lista('paginas',j.paginas); lista('origem',j.origem); lista('dispositivos',j.dispositivos); lista('so',j.so);
+  }catch(e){ av('Erro de conexão.'); $('#sub').textContent=''; }
 }
-function desenhar(serie){
-  const labels=serie.map(x=>{ const d=new Date(x.data); return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}); });
-  const pv=serie.map(x=>x.pageviews), vis=serie.map(x=>x.visitas);
-  if(chart) chart.destroy();
-  chart=new Chart($('#chart'),{type:'line',data:{labels,datasets:[
-    {label:'Page views',data:pv,borderColor:'#B45F02',backgroundColor:'rgba(180,95,2,.12)',fill:true,tension:.3},
-    {label:'Visitas',data:vis,borderColor:'#2f6bdc',backgroundColor:'rgba(47,107,220,.10)',fill:true,tension:.3}
-  ]},options:{responsive:true,plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true}}}});
-}
+function av(html){ const e=$('#aviso'); e.style.display='block'; e.innerHTML=html; }
 (async()=>{ try{ if(await initSb()){ const {data:{session}}=await sb.auth.getSession(); if(session) await abrir(); } }catch(e){} })();
 </script>
 </body>
